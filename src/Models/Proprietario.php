@@ -23,7 +23,7 @@ class Proprietario
     {
         $busca = trim((string) $busca);
 
-        $sql = 'SELECT p.id, p.nome, p.celular, p.observacoes,
+        $sql = 'SELECT p.id, p.nome, p.celular, p.observacoes, p.endereco,
                        GROUP_CONCAT(DISTINCT c.nome ORDER BY c.nome SEPARATOR \', \') AS pets,
                        COUNT(a.id) AS visitas,
                        COALESCE(SUM(

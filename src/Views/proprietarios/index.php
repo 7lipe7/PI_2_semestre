@@ -115,6 +115,7 @@ $clienteForm = $formCliente ?? ['id' => null, 'nome' => '', 'celular' => '', 'ob
                             data-id="<?= (int) ($c['id'] ?? 0) ?>"
                             data-nome="<?= \Core\e($c['nome'] ?? '') ?>"
                             data-celular="<?= \Core\e($telefoneFormatado) ?>"
+                            data-endereco="<?= \Core\e($c['endereco'] ?? '') ?>"
                             data-descricao="<?= \Core\e($descricao !== '' ? $descricao : 'Nenhuma descrição informada.') ?>"
                             data-visitas="<?= (int) ($c['visitas'] ?? 0) ?>"
                         >
@@ -246,6 +247,15 @@ $clienteForm = $formCliente ?? ['id' => null, 'nome' => '', 'celular' => '', 'ob
             <div class="cliente-detalhes-separator"></div>
 
             <div class="cliente-detalhes-section">
+                <h5>Endereço</h5>
+                <div class="cliente-detalhes-texto" id="clienteDetalhesEndereco">
+                    Nenhum endereço informado.
+                </div>
+            </div>
+
+            <div class="cliente-detalhes-separator"></div>
+
+            <div class="cliente-detalhes-section">
                 <h5>Descrição</h5>
                 <div class="cliente-detalhes-texto" id="clienteDetalhesDescricao">
                     Sem descrição cadastrada.
@@ -329,6 +339,7 @@ $clienteForm = $formCliente ?? ['id' => null, 'nome' => '', 'celular' => '', 'ob
 
         const detailsNome = document.getElementById('clienteDetalhesNome');
         const detailsTelefone = document.getElementById('clienteDetalhesTelefone');
+        const detailsEndereco = document.getElementById('clienteDetalhesEndereco');
         const detailsDescricao = document.getElementById('clienteDetalhesDescricao');
         const detailsVisitas = document.getElementById('clienteDetalhesVisitas');
 
@@ -339,10 +350,11 @@ $clienteForm = $formCliente ?? ['id' => null, 'nome' => '', 'celular' => '', 'ob
         };
 
         const openDetailsModal = (button) => {
-            if (!detailsBackdrop || !detailsNome || !detailsTelefone || !detailsDescricao || !detailsVisitas) return;
+            if (!detailsBackdrop || !detailsNome || !detailsTelefone || !detailsEndereco || !detailsDescricao || !detailsVisitas) return;
 
             detailsNome.textContent = button.dataset.nome || 'Nome do cliente';
             detailsTelefone.textContent = button.dataset.celular || '(00) 00000-0000';
+            detailsEndereco.textContent = button.dataset.endereco || 'Nenhum endereço informado.';
             detailsDescricao.textContent = button.dataset.descricao || 'Sem descrição cadastrada.';
 
             const visitas = Number(button.dataset.visitas || 0);
