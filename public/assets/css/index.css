@@ -3220,44 +3220,46 @@ main button {
 }
 
 .agendamento-detalhes-modal .pet-detalhes-row {
-    border-color: #d8eadb;
-    background: #f1f8f2;
+    border-color: #eec4d6;
+    background: #fff5f8;
 }
 
 .agendamento-detalhes-modal .pet-detalhes-label {
-    color: #52745a;
+    color: #453a40;
+    font-weight: 600;
 }
 
 .agendamento-detalhes-modal .pet-detalhes-row strong {
-    color: #28623a;
+    color: #453a40;
+    font-weight: 400;
 }
 
 .agendamento-detalhes-modal .cliente-detalhes-texto {
-    border-color: #d8eadb;
-    background: #f1f8f2;
-    color: #426b4b;
+    border-color: #eec4d6;
+    background: #fff5f8;
+    color: #453a40;
 }
 
 .agendamento-detalhes-modal .cliente-detalhes-avatar {
-    background: rgba(43, 179, 87, 0.12);
-    color: #2f9a5d;
+    background: rgba(199, 70, 120, 0.12);
+    color: #c74678;
 }
 
 .agendamento-detalhes-modal .pet-detalhes-body {
-    scrollbar-color: #a8d9b1 #eff8f0;
+    scrollbar-color: #e7a8c0 #fdf6f8;
 }
 
 .agendamento-detalhes-modal .pet-detalhes-body::-webkit-scrollbar-track {
-    background: #eff8f0;
+    background: #fdf6f8;
 }
 
 .agendamento-detalhes-modal .pet-detalhes-body::-webkit-scrollbar-thumb {
-    background: #a8d9b1;
-    border-color: #eff8f0;
+    background: #e7a8c0;
+    border-color: #fdf6f8;
 }
 
 .agendamento-detalhes-modal .pet-detalhes-body::-webkit-scrollbar-thumb:hover {
-    background: #83c991;
+    background: #d98cae;
 }
 
 .agenda-toolbar {
