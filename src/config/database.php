@@ -143,8 +143,31 @@ function getConnection(): PDO
         $sslMode = strtoupper($query['ssl-mode'] ?? '');
 
         if ($sslMode === 'REQUIRED' || $sslMode === 'PREFERRED') {
-            // REQUIRED/PREFERRED: criptografa a conexão e verifica o certificado
-            // do servidor para evitar ataque do tipo Man-in-the-Middle.
+            $caFile = trim((string) (getenv('MYSQL_SSL_CA') ?: ''));
+            if ($caFile !== '' && !is_readable($caFile)) {
+                throw new InvalidArgumentException('MYSQL_SSL_CA não aponta para um arquivo legível.');
+            }
+
+            if ($caFile === '') {
+                foreach ([
+                    '/etc/ssl/certs/ca-certificates.crt',
+                    '/etc/ssl/cert.pem',
+                    '/etc/pki/tls/certs/ca-bundle.crt',
+                ] as $candidate) {
+                    if (is_readable($candidate)) {
+                        $caFile = $candidate;
+                        break;
+                    }
+                }
+            }
+
+            if ($caFile === '') {
+                throw new RuntimeException(
+                    'Certificado CA não encontrado. Defina MYSQL_SSL_CA para habilitar TLS com TiDB Cloud.'
+                );
+            }
+
+            $options[PDO::MYSQL_ATTR_SSL_CA] = $caFile;
             $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
         } elseif ($sslMode !== '') {
             throw new InvalidArgumentException('DATABASE_URL usa um ssl-mode não suportado.');

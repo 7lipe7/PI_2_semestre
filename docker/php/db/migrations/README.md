@@ -28,4 +28,7 @@ Rode **na ordem numérica** — por exemplo, sem a `003` o login quebra com
 `Table 'petshop.login_tentativas' doesn't exist`, porque o PHP consulta essa
 tabela a cada tentativa de login.
 
+`006_remover_trigger_historico.sql` é somente para instalações MySQL existentes.
+Não rode esse arquivo no TiDB: o TiDB não oferece suporte a triggers.
+
 Nunca use `docker compose down -v` para "consertar" o banco: o `-v` apaga o volume `db_data` com todos os dados. Em caso de dúvida, rode os arquivos na ordem numérica.
