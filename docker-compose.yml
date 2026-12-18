@@ -42,8 +42,8 @@ services:
 
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: ${DB_USER}
+      MYSQL_DATABASE: ${DB_NAME:-${DB_DATABASE:-petshop}}
+      MYSQL_USER: ${DB_USER:-${DB_USERNAME:-petshop_user}}
       MYSQL_PASSWORD: ${DB_PASSWORD}
       TZ: America/Sao_Paulo
 

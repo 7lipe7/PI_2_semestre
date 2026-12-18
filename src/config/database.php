@@ -117,6 +117,7 @@ function getConnection(): PDO
         PDO::ATTR_EMULATE_PREPARES   => false,
         PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '{$timezone}'",
     ];
+    $sslMode = '';
 
     if ($databaseUrl !== '') {
         $url = parse_url($databaseUrl);
@@ -141,37 +142,6 @@ function getConnection(): PDO
         $query = [];
         parse_str($url['query'] ?? '', $query);
         $sslMode = strtoupper($query['ssl-mode'] ?? '');
-
-        if ($sslMode === 'REQUIRED' || $sslMode === 'PREFERRED') {
-            $caFile = trim((string) (getenv('MYSQL_SSL_CA') ?: ''));
-            if ($caFile !== '' && !is_readable($caFile)) {
-                throw new InvalidArgumentException('MYSQL_SSL_CA não aponta para um arquivo legível.');
-            }
-
-            if ($caFile === '') {
-                foreach ([
-                    '/etc/ssl/certs/ca-certificates.crt',
-                    '/etc/ssl/cert.pem',
-                    '/etc/pki/tls/certs/ca-bundle.crt',
-                ] as $candidate) {
-                    if (is_readable($candidate)) {
-                        $caFile = $candidate;
-                        break;
-                    }
-                }
-            }
-
-            if ($caFile === '') {
-                throw new RuntimeException(
-                    'Certificado CA não encontrado. Defina MYSQL_SSL_CA para habilitar TLS com TiDB Cloud.'
-                );
-            }
-
-            $options[PDO::MYSQL_ATTR_SSL_CA] = $caFile;
-            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
-        } elseif ($sslMode !== '') {
-            throw new InvalidArgumentException('DATABASE_URL usa um ssl-mode não suportado.');
-        }
     } else {
         // Fora do Docker (php -S no host), "db" só existe dentro da rede do
         // Compose. Aponta para o MySQL publicado no host (porta 3308).
@@ -184,9 +154,50 @@ function getConnection(): PDO
             // 3306 costuma estar ocupada por outro MySQL do host; a nossa é a 3308.
             $port = '3308';
         }
-        $dbname   = getenv('DB_NAME')     ?: 'petshop';
-        $user     = getenv('DB_USER')     ?: 'petshop_user';
+        $dbname   = getenv('DB_NAME')     ?: getenv('DB_DATABASE') ?: 'petshop';
+        $user     = getenv('DB_USER')     ?: getenv('DB_USERNAME') ?: 'petshop_user';
         $password = getenv('DB_PASSWORD') ?: '';
+        $sslMode  = strtoupper(trim((string) (getenv('DB_SSL_MODE') ?: '')));
+    }
+
+    // TiDB Cloud exige TLS. Detectar o endpoint padrão também permite usar as
+    // variáveis DB_* do .env sem precisar montar uma DATABASE_URL.
+    if (
+        $sslMode === ''
+        && (str_ends_with(strtolower($host), '.tidbcloud.com') || (int) $port === 4000)
+    ) {
+        $sslMode = 'REQUIRED';
+    }
+
+    if ($sslMode === 'REQUIRED' || $sslMode === 'PREFERRED') {
+        $caFile = trim((string) (getenv('MYSQL_SSL_CA') ?: ''));
+        if ($caFile !== '' && !is_readable($caFile)) {
+            throw new InvalidArgumentException('MYSQL_SSL_CA não aponta para um arquivo legível.');
+        }
+
+        if ($caFile === '') {
+            foreach ([
+                '/etc/ssl/certs/ca-certificates.crt',
+                '/etc/ssl/cert.pem',
+                '/etc/pki/tls/certs/ca-bundle.crt',
+            ] as $candidate) {
+                if (is_readable($candidate)) {
+                    $caFile = $candidate;
+                    break;
+                }
+            }
+        }
+
+        if ($caFile === '') {
+            throw new RuntimeException(
+                'Certificado CA não encontrado. Defina MYSQL_SSL_CA para habilitar TLS com TiDB Cloud.'
+            );
+        }
+
+        $options[PDO::MYSQL_ATTR_SSL_CA] = $caFile;
+        $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+    } elseif ($sslMode !== '') {
+        throw new InvalidArgumentException('Modo SSL do banco não suportado.');
     }
 
     $dsn = "mysql:host={$host};port={$port};dbname={$dbname};charset=utf8mb4";

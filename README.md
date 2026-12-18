@@ -105,8 +105,10 @@ cp .env.example .env
 
 Ajuste as credenciais do banco de dados no arquivo `.env`. Para conectar a um banco remoto,
 defina `DATABASE_URL` no formato `mysql://usuario:senha@host:porta/banco?ssl-mode=REQUIRED`.
-Quando `DATABASE_URL` estiver preenchida, ela prevalece sobre `DB_HOST`, `DB_PORT`,
-`DB_NAME`, `DB_USER` e `DB_PASSWORD`; se estiver vazia, essas variáveis mantêm a conexão local.
+Também é possível usar `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD`
+(ou os aliases `DB_NAME` e `DB_USER`). Quando `DATABASE_URL` estiver preenchida, ela prevalece
+sobre as configurações individuais. O TLS é ativado automaticamente para endpoints TiDB Cloud;
+para outros bancos remotos, defina `DB_SSL_MODE=REQUIRED` quando necessário.
 
 > O arquivo `.env` **não** é versionado no Git (está no `.gitignore`). Nunca envie senhas ou credenciais para o GitHub.
 
@@ -118,8 +120,16 @@ docker compose build
 
 ### 4. Iniciar o projeto
 
+Para MySQL local:
+
 ```bash
 docker compose up -d
+```
+
+Para usar o TiDB Cloud, inicie somente a aplicação e a limpeza (sem iniciar o MySQL local):
+
+```bash
+docker compose up -d --no-deps php limpeza
 ```
 
 ### 5. Verificar os containers
@@ -230,7 +240,11 @@ A conexão do PHP com o banco é feita por **PDO** (extensões `pdo_mysql`), con
 
 #### TiDB Cloud
 
-Crie o banco `petshop` no TiDB Cloud e defina `DATABASE_URL` no `.env`, usando a URL fornecida pelo cluster e `?ssl-mode=REQUIRED`. Essa variável tem precedência sobre as configurações locais do MySQL. Depois de iniciar o serviço PHP, crie as tabelas e os dados iniciais com:
+Crie o banco `petshop` no TiDB Cloud e configure as credenciais do cluster no `.env`. Pode usar
+`DB_HOST`, `DB_PORT=4000`, `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD`, ou a variável
+`DATABASE_URL` fornecida pelo cluster com `?ssl-mode=REQUIRED`. O TLS é ativado automaticamente
+para endpoints `*.tidbcloud.com` e porta `4000`; a URL, quando preenchida, prevalece sobre as
+configurações individuais. Depois de iniciar o serviço PHP, crie as tabelas e os dados iniciais com:
 
 ```bash
 docker compose exec php php /var/www/src/init_db.php
