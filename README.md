@@ -228,6 +228,16 @@ docker compose exec db mysql -u root -p
 
 A conexão do PHP com o banco é feita por **PDO** (extensões `pdo_mysql`), configurada em `src/config/database.php`.
 
+#### TiDB Cloud
+
+Crie o banco `petshop` no TiDB Cloud e defina `DATABASE_URL` no `.env`, usando a URL fornecida pelo cluster e `?ssl-mode=REQUIRED`. Essa variável tem precedência sobre as configurações locais do MySQL. Depois de iniciar o serviço PHP, crie as tabelas e os dados iniciais com:
+
+```bash
+docker compose exec php php /var/www/src/init_db.php
+```
+
+O inicializador usa a configuração do `.env`; não coloque credenciais no código. O cluster e o usuário precisam ter permissão para criar tabelas e views.
+
 ### Estrutura da tabela `proprietarios`
 
 | Coluna | Tipo | Nulo | Descrição |
@@ -256,7 +266,7 @@ agendado ──► andamento ──► concluido
 * **concluido** — serviço finalizado (é o único que conta na receita);
 * **cancelado** — desmarcado.
 
-O status pode ser alterado pelo seletor na tela de edição ou direto do **dashboard**, pelos botões *Iniciar atendimento* e *Concluir*. A mudança é gravada por `POST /agendamentos/{id}/status`: o JavaScript pede a resposta em JSON e atualiza o card na hora, sem recarregar a página; sem JavaScript, o mesmo formulário redireciona de volta para a agenda. O trigger `trg_historico_status_agendamento` registra a transição em `historico_agendamentos`.
+O status pode ser alterado pelo seletor na tela de edição ou direto do **dashboard**, pelos botões *Iniciar atendimento* e *Concluir*. A mudança é gravada por `POST /agendamentos/{id}/status`: o JavaScript pede a resposta em JSON e atualiza o card na hora, sem recarregar a página; sem JavaScript, o mesmo formulário redireciona de volta para a agenda. A aplicação grava a transição em `historico_agendamentos` na mesma transação, inclusive no TiDB, que não oferece suporte a triggers.
 
 ### Seletor de categoria (Agendamentos)
 

@@ -80,6 +80,14 @@ CREATE TABLE IF NOT EXISTS login_tentativas (
     INDEX idx_login_tentativas_login_ip (login, ip, criado_em)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS usuarios (
+    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nome       VARCHAR(120) NOT NULL,
+    login      VARCHAR(60) NOT NULL UNIQUE,
+    senha_hash VARCHAR(255) NOT NULL,
+    criado_em  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- INDICES DE BUSCA / LISTAGEM
 CREATE INDEX idx_proprietarios_nome ON proprietarios (nome);
 CREATE INDEX idx_cachorros_nome ON cachorros (nome);
@@ -101,16 +109,6 @@ INSERT IGNORE INTO proprietarios (nome, celular, endereco) VALUES
 INSERT IGNORE INTO cachorros (proprietario_id, nome, raca, porte, pelagem) VALUES
     (1, 'Thor', 'Golden Retriever', 'grande', 'longa'),
     (2, 'Mel',  'Poodle',           'pequeno', 'cacheada');
-
--- TRIGGER: historico de alteracao de status dos agendamentos
-CREATE TRIGGER IF NOT EXISTS trg_historico_status_agendamento
-AFTER UPDATE ON agendamentos
-FOR EACH ROW
-    INSERT INTO historico_agendamentos
-        (agendamento_id, status_anterior, status_novo)
-    SELECT NEW.id, OLD.status, NEW.status
-    FROM DUAL
-    WHERE OLD.status <> NEW.status;
 
 -- VIEW: historico completo com nomes
 CREATE OR REPLACE VIEW vw_historico_agendamentos AS

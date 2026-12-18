@@ -99,8 +99,7 @@ class Agendamento
 
     /**
      * Transições rápidas exibidas no card da agenda (dashboard).
-     * O histórico dessas mudanças é gravado pelo trigger do banco
-     * na tabela historico_agendamentos.
+     * O histórico dessas mudanças é gravado junto com a atualização do status.
      */
     public static function acoesDe(string $status): array
     {
@@ -124,16 +123,14 @@ class Agendamento
      */
     public static function updateStatus(int $id, string $status): void
     {
-        $stmt = getConnection()->prepare(
-            'UPDATE agendamentos
-             SET status = :status
-             WHERE id = :id'
-        );
-
-        $stmt->execute([
-            ':id'     => $id,
-            ':status' => $status,
-        ]);
+        self::atualizarComHistorico($id, $status, static function (PDO $pdo) use ($id, $status): void {
+            $stmt = $pdo->prepare(
+                'UPDATE agendamentos
+                 SET status = :status
+                 WHERE id = :id'
+            );
+            $stmt->execute([':id' => $id, ':status' => $status]);
+        });
     }
 
     /**
@@ -281,26 +278,70 @@ class Agendamento
         ?string $observacoes,
         string $status
     ): void {
-        $stmt = getConnection()->prepare(
-            'UPDATE agendamentos
-             SET cachorro_id = :cachorro_id,
-                 servico_id  = :servico_id,
-                 data        = :data,
-                 hora         = :hora,
-                 status      = :status,
-                 observacoes = :observacoes
-             WHERE id = :id'
-        );
+        self::atualizarComHistorico($id, $status, static function (PDO $pdo) use (
+            $id,
+            $cachorroId,
+            $servicoId,
+            $data,
+            $hora,
+            $observacoes,
+            $status
+        ): void {
+            $stmt = $pdo->prepare(
+                'UPDATE agendamentos
+                 SET cachorro_id = :cachorro_id,
+                     servico_id  = :servico_id,
+                     data        = :data,
+                     hora         = :hora,
+                     status      = :status,
+                     observacoes = :observacoes
+                 WHERE id = :id'
+            );
 
-        $stmt->execute([
-            ':id'          => $id,
-            ':cachorro_id' => $cachorroId,
-            ':servico_id'  => $servicoId,
-            ':data'        => $data,
-            ':hora'        => $hora,
-            ':status'      => $status,
-            ':observacoes' => $observacoes,
-        ]);
+            $stmt->execute([
+                ':id'          => $id,
+                ':cachorro_id' => $cachorroId,
+                ':servico_id'  => $servicoId,
+                ':data'        => $data,
+                ':hora'        => $hora,
+                ':status'      => $status,
+                ':observacoes' => $observacoes,
+            ]);
+        });
+    }
+
+    private static function atualizarComHistorico(int $id, string $status, callable $atualizar): void
+    {
+        $pdo = getConnection();
+        $pdo->beginTransaction();
+
+        try {
+            $stmt = $pdo->prepare('SELECT status FROM agendamentos WHERE id = :id FOR UPDATE');
+            $stmt->execute([':id' => $id]);
+            $statusAnterior = $stmt->fetchColumn();
+
+            $atualizar($pdo);
+
+            if ($statusAnterior !== false && $statusAnterior !== $status) {
+                $stmt = $pdo->prepare(
+                    'INSERT INTO historico_agendamentos
+                     (agendamento_id, status_anterior, status_novo)
+                     VALUES (:agendamento_id, :status_anterior, :status_novo)'
+                );
+                $stmt->execute([
+                    ':agendamento_id' => $id,
+                    ':status_anterior' => $statusAnterior,
+                    ':status_novo' => $status,
+                ]);
+            }
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 
     // uso da view vw_historico_agendamentos, que traz os dados de cachorro, proprietário e serviço

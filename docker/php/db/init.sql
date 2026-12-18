@@ -102,8 +102,6 @@ CREATE INDEX idx_agendamentos_status_data ON agendamentos (status, data);
 CREATE INDEX idx_agendamentos_cachorro_id_status ON agendamentos (cachorro_id, status);
 CREATE INDEX idx_agendamentos_servico_id ON agendamentos (servico_id);
 
--- Usando triggers para registrar histórico de alterações de status dos agendamentos
-
 CREATE TABLE historico_agendamentos (
     id        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     agendamento_id INT UNSIGNED NOT NULL,
@@ -115,18 +113,8 @@ CREATE TABLE historico_agendamentos (
         ON DELETE CASCADE ON UPDATE CASCADE
 )ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- TRIGGER PARA REGISTRAR O HISTÓRICO DE ALTERAÇÕES DE STATUS DOS AGENDAMENTOS
--- Sem DELIMITER/BEGIN/IF: o entrypoint do MySQL no Docker executa o init.sql
--- comando a comando, então o bloco BEGIN...END com DELIMITER quebra a criação
--- do banco na primeira subida (vide logs do container db).
-CREATE TRIGGER trg_historico_status_agendamento
-AFTER UPDATE ON agendamentos
-FOR EACH ROW
-    INSERT INTO historico_agendamentos
-        (agendamento_id, status_anterior, status_novo)
-    SELECT NEW.id, OLD.status, NEW.status
-    FROM DUAL
-    WHERE OLD.status <> NEW.status;
+-- O PHP grava as transições na mesma transação para compatibilidade com TiDB,
+-- que não oferece suporte a triggers.
 
 -- VIEW PARA CONSULTAR O HISTÓRICO DE AGENDAMENTOS
 CREATE VIEW vw_historico_agendamentos AS
