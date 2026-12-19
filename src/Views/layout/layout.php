@@ -29,6 +29,7 @@ $notificacaoSucesso = \Core\Session::getFlash();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= \Core\e($titulo) ?> — Amora Banho e Tosa</title>
 
+    <link rel="icon" href="/assets/icon/favicon-amora.ico" type="image/x-icon">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
 

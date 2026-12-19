@@ -22,7 +22,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entrar — Amora Banho e Tosa</title>
 
-    <link rel="icon" href="/public/assets/icon/favicon-amora.ico" type="image/x-icon">
+    <link rel="icon" href="/assets/icon/favicon-amora.ico" type="image/x-icon">
 
     <!-- Bootstrap (SRI: garante que o arquivo do CDN chegou intacto) -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous"
