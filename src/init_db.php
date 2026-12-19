@@ -83,7 +83,8 @@ $c->exec("CREATE TABLE IF NOT EXISTS agendamentos (
     CONSTRAINT fk_agendamento_servico
         FOREIGN KEY (servico_id) REFERENCES servicos (id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT uq_agenda_horario UNIQUE (data, hora)
+    CONSTRAINT uq_agenda_horario UNIQUE (data, hora),
+    INDEX idx_agendamentos_status_data_hora (status, data, hora)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
 $c->exec("CREATE TABLE IF NOT EXISTS historico_agendamentos (

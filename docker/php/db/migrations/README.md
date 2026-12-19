@@ -32,6 +32,6 @@ tabela a cada tentativa de login.
 `006_remover_trigger_historico.sql` é somente para instalações MySQL existentes.
 Não rode esse arquivo no TiDB: o TiDB não oferece suporte a triggers.
 `007_indice_status_data_hora.sql` pode ser aplicado ao TiDB depois das migrations
-anteriores aplicáveis.
+anteriores aplicáveis. No TiDB, pule a migration `006`, que é exclusiva do MySQL.
 
 Nunca use `docker compose down -v` para "consertar" o banco: o `-v` apaga o volume `db_data` com todos os dados. Em caso de dúvida, rode os arquivos na ordem numérica.

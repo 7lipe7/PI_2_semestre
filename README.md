@@ -284,7 +284,7 @@ O status pode ser alterado pelo seletor na tela de edição ou direto do **dashb
 
 ### Seletor de categoria (Agendamentos)
 
-A listagem tem abas com a contagem de cada categoria: **Todos**, **Agendado próximo**, **Em andamento**, **Concluídos** e **Cancelados**. O filtro roda só no navegador — cada card já sai do PHP com `data-agendamento-categoria`, então trocar de aba não faz nenhum request ao servidor. As categorias e os rótulos ficam em `Agendamento::CATEGORIAS`, que é a fonte única usada pela view e pelo JavaScript.
+A listagem tem filtros por categoria — **Todos**, **Agendado próximo**, **Em andamento**, **Concluídos** e **Cancelados** — e carrega até 20 registros por página. O filtro é aplicado no banco e a navegação usa cursor por data/hora, sem contar todas as linhas nem usar `OFFSET`. As categorias e os rótulos ficam em `Agendamento::CATEGORIAS`.
 
 ### Migrations
 
@@ -304,6 +304,7 @@ docker/php/db/migrations/005_minha_mudanca.sql
 | `003_login_tentativas.sql` | Cria `login_tentativas`, o contador de tentativas para o bloqueio de força bruta do login |
 | `004_indices_busca.sql` | Cria os índices de busca por nome e de filtro por status/data nas listagens |
 | `005_endereco_proprietarios.sql` | Adiciona `endereco` aos proprietários e mantém registros existentes com endereço vazio |
+| `007_indice_status_data_hora.sql` | Substitui o índice de status/data pelo índice que também ordena por hora |
 
 Aplicar manualmente em um banco que já existe — **sempre na ordem numérica**:
 
