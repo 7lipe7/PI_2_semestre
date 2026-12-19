@@ -388,6 +388,12 @@ Para parar os containers:
 docker compose down
 ```
 
+### Diagnóstico de desempenho
+
+O container PHP habilita OPcache para reutilizar o código compilado entre requisições. A validação de timestamps permanece ligada para que as alterações nos volumes do ambiente local sejam reconhecidas.
+
+O login bem-sucedido, o dashboard e a listagem de agendamentos enviam métricas `Server-Timing`. No DevTools, abra a requisição na aba Network e confira os cabeçalhos da resposta. A métrica `agendamentos` inclui a conexão PDO, a consulta e a leitura dos resultados; ela ajuda a separar o tempo do banco do restante do TTFB.
+
 ## Objetivos do projeto
 
 * Aplicar conceitos de desenvolvimento web;
