@@ -13,6 +13,8 @@
  * Segue o mesmo padrão do layout: HTML escapado com \Core\e() e o token
  * CSRF injetado por \Core\Csrf::campo().
  */
+$erro = $erro ?? null;
+$usuario = $usuario ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -53,7 +55,7 @@
             <div class="login-campo">
                 <label for="login">Usuário</label>
                 <input type="text" id="login" name="login" class="form-control" 
-                       maxlength="60"  value="<?= \Core\e($usuario ?? '') ?>"
+                       maxlength="60"  value="<?= \Core\e($usuario) ?>"
                        autocomplete="username"  placeholder="Digite seu usuário" required autofocus>
             </div>
 
@@ -77,10 +79,10 @@
 
     </main>
 
-    <?php if (($erro ?? null) !== null): ?>
+    <?php if ($erro !== null): ?>
         <div class="login-erro" id="loginErro" role="alert" aria-atomic="true">
             <i data-lucide="circle-alert" aria-hidden="true"></i>
-            <span><?= \Core\e($erro ?? '') ?></span>
+            <span><?= \Core\e($erro) ?></span>
         </div>
     <?php endif; ?>
 
