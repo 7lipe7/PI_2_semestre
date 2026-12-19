@@ -23,15 +23,20 @@ header('Cross-Origin-Resource-Policy: same-origin');
 header('Permissions-Policy: geolocation=(), camera=(), microphone=()');
 header('Cross-Origin-Opener-Policy: same-origin');
 header('Cross-Origin-Embedder-Policy: require-corp');
-// 'unsafe-inline' foi removido do script-src: o nonce por requisição assume o
-// papel (findings do Nuclei: weak-csp-detect:unsafe-script-src). style-src
-// mantém 'unsafe-inline' porque as views usam atributos style="..." — e o
-// template do Nuclei não sinaliza style-src.
+
+// Páginas autenticadas nunca devem ser cacheadas por navegadores/proxies.
+header('Cache-Control: no-store, no-cache, must-revalidate, private');
+header('Pragma: no-cache');
+
+// script-src usa nonce por requisição (sem 'unsafe-inline').
+// style-src mantém 'unsafe-inline' apenas porque algumas views ainda usam
+// atributos style="...". Para endurecer ainda mais, mova esses estilos para
+// arquivos CSS externos e remova 'unsafe-inline'.
 $cspNonce = \Core\Csp::nonce();
 header('Content-Security-Policy: '
     . "default-src 'self'; "
     . "script-src 'self' 'nonce-{$cspNonce}' https://cdn.jsdelivr.net https://unpkg.com; "
-    . "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "
+    . "style-src 'self' https://cdn.jsdelivr.net https://unpkg.com; "
     . "img-src 'self' data: https:; "
     . "font-src 'self' https://cdn.jsdelivr.net https://unpkg.com; "
     // connect-src inclui os CDNs porque o DevTools busca os source maps (.map)
@@ -146,6 +151,37 @@ if (!in_array($path, $rotasLivres, true)) {
 // sem sessão, então ainda não existe token para conferir.
 if ($metodo === 'POST' && $path !== '/login') {
     \Core\Csrf::exigir();
+}
+
+// ---- Rate limiting genérico para endpoints de escrita ----
+// Limita requisições POST/PUT/DELETE por IP para evitar abuso e força bruta
+// em operações que não são o login (que já tem seu próprio controle).
+if (\in_array($metodo, ['POST', 'PUT', 'DELETE'], true)) {
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    $arquivoLimite = sys_get_temp_dir() . '/petshop_ratelimit_' . md5($ip) . '.json';
+    $agora = time();
+    $janela = 60; // 1 minuto
+    $maxRequisicoes = 30; // máximo 30 escritas por minuto por IP
+
+    $registros = [];
+    if (is_file($arquivoLimite)) {
+        $conteudo = (string) @file_get_contents($arquivoLimite);
+        $registros = json_decode($conteudo, true) ?? [];
+        // Remove registros fora da janela
+        $registros = array_filter($registros, fn($t) => ($agora - $t) < $janela);
+    }
+
+    if (\count($registros) >= $maxRequisicoes) {
+        http_response_code(429);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Retry-After: ' . $janela);
+        die(json_encode([
+            'error' => 'Muitas requisições. Tente novamente em breve.',
+        ], JSON_UNESCAPED_UNICODE));
+    }
+
+    $registros[] = $agora;
+    @file_put_contents($arquivoLimite, json_encode($registros));
 }
 
 $router->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']);

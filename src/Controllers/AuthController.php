@@ -35,7 +35,6 @@ class AuthController extends Controller
     {
         Csrf::exigir();
 
-        $inicioLogin = hrtime(true);
         $login = trim((string) ($_POST['login'] ?? ''));
         $senha = (string) ($_POST['senha'] ?? '');
 
@@ -52,14 +51,12 @@ class AuthController extends Controller
 
         // Bloqueio de força bruta: conta tentativas malsucedidas recentes
         // do mesmo login vindas do mesmo IP, dentro da janela.
-        $ip   = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-        $inicioBuscaLogin = hrtime(true);
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
         $dadosLogin = Autenticacao::dadosDeLogin(
             $login,
             $ip,
             self::JANELA_BLOQUEIO_MIN
         );
-        $tempoBuscaLogin = (hrtime(true) - $inicioBuscaLogin) / 1_000_000;
         $tentativas = $dadosLogin['tentativas'];
 
         if ($tentativas >= self::MAX_TENTATIVAS) {
@@ -84,7 +81,6 @@ class AuthController extends Controller
             $this->redirect('/login');
         }
 
-        $inicioVerificacaoSenha = hrtime(true);
         if (!Usuario::verificarSenha($usuario, $senha)) {
             TentativaLogin::registrar($login, $ip);
 
@@ -92,23 +88,18 @@ class AuthController extends Controller
 
             $this->redirect('/login');
         }
-        $tempoVerificacaoSenha = (hrtime(true) - $inicioVerificacaoSenha) / 1_000_000;
 
         // Login confirmado: o histórico de erros é zerado, para que o próximo
         // erro do usuário legítimo comece do zero em vez de herdar as
         // tentativas de um ataque anterior.
-        $inicioLimpeza = hrtime(true);
         TentativaLogin::limpar($login, $ip);
-        $tempoLimpeza = (hrtime(true) - $inicioLimpeza) / 1_000_000;
 
-        header('Server-Timing: login;dur=' . number_format((hrtime(true) - $inicioLogin) / 1_000_000, 2, '.', '')
-            . ', auth_lookup;dur=' . number_format($tempoBuscaLogin, 2, '.', '')
-            . ', password;dur=' . number_format($tempoVerificacaoSenha, 2, '.', '')
-            . ', cleanup;dur=' . number_format($tempoLimpeza, 2, '.', ''));
-
-        // Login confirmado: descarta a tentativa guardada e troca o id
+        // Login confirmado: descarta a tentativa guardada, troca o id da
+        // sessão (anti session-fixation) e ROTACIONA o token CSRF para
+        // evitar reutilização de token fixado antes da autenticação.
         Session::pegarLoginTentativa();
         Session::regenerar();
+        Session::forget('_csrf');
         Session::put('usuario_id', (int) $usuario['id']);
         Session::put('usuario_nome', (string) $usuario['nome']);
         Session::marcarAtividade();
