@@ -7,6 +7,7 @@ namespace Controllers;
 use Core\Controller;
 use Core\Csrf;
 use Core\Session;
+use Autenticacao;
 use Usuario;
 use TentativaLogin;
 
@@ -52,9 +53,14 @@ class AuthController extends Controller
         // Bloqueio de força bruta: conta tentativas malsucedidas recentes
         // do mesmo login vindas do mesmo IP, dentro da janela.
         $ip   = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-        $inicioContagem = hrtime(true);
-        $tentativas = TentativaLogin::contar($login, $ip, self::JANELA_BLOQUEIO_MIN);
-        $tempoContagem = (hrtime(true) - $inicioContagem) / 1_000_000;
+        $inicioBuscaLogin = hrtime(true);
+        $dadosLogin = Autenticacao::dadosDeLogin(
+            $login,
+            $ip,
+            self::JANELA_BLOQUEIO_MIN
+        );
+        $tempoBuscaLogin = (hrtime(true) - $inicioBuscaLogin) / 1_000_000;
+        $tentativas = $dadosLogin['tentativas'];
 
         if ($tentativas >= self::MAX_TENTATIVAS) {
             // Não dizemos quantas faltam nem distinguimos login existente de
@@ -64,10 +70,7 @@ class AuthController extends Controller
             $this->redirect('/login');
         }
 
-        $inicioBuscaUsuario = hrtime(true);
-        $usuario = Usuario::findByLogin($login);
-        $tempoBuscaUsuario = (hrtime(true) - $inicioBuscaUsuario) / 1_000_000;
-
+        $usuario = $dadosLogin['usuario'];
 
         if ($usuario === null) {
             // Sem usuário não há hash de verificação — o fluxo abaixo é
@@ -99,8 +102,7 @@ class AuthController extends Controller
         $tempoLimpeza = (hrtime(true) - $inicioLimpeza) / 1_000_000;
 
         header('Server-Timing: login;dur=' . number_format((hrtime(true) - $inicioLogin) / 1_000_000, 2, '.', '')
-            . ', attempts;dur=' . number_format($tempoContagem, 2, '.', '')
-            . ', user;dur=' . number_format($tempoBuscaUsuario, 2, '.', '')
+            . ', auth_lookup;dur=' . number_format($tempoBuscaLogin, 2, '.', '')
             . ', password;dur=' . number_format($tempoVerificacaoSenha, 2, '.', '')
             . ', cleanup;dur=' . number_format($tempoLimpeza, 2, '.', ''));
 

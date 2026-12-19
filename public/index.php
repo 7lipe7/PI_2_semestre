@@ -54,6 +54,7 @@ require_once __DIR__ . '/../src/Core/Session.php';
 require_once __DIR__ . '/../src/Core/Csrf.php';
 require_once __DIR__ . '/../src/Core/Auth.php';
 require_once __DIR__ . '/../src/Models/Usuario.php';
+require_once __DIR__ . '/../src/Models/Autenticacao.php';
 require_once __DIR__ . '/../src/Controllers/AuthController.php';
 
 // protecao brute force
