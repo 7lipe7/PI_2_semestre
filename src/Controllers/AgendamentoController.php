@@ -208,69 +208,6 @@ class AgendamentoController extends Controller
         $this->renderFormulario($agendamento);
     }
 
-    public function update(array $params): void
-    {
-        $id          = (int) $params['id'];
-        $cachorroId  = (int) ($_POST['cachorro_id'] ?? 0);
-        $servicoId   = (int) ($_POST['servico_id'] ?? 0);
-        $data        = trim((string) ($_POST['data'] ?? ''));
-        $hora        = trim((string) ($_POST['hora'] ?? ''));
-        $observacoes = trim((string) ($_POST['observacoes'] ?? ''));
-
-        $statusPost = (string) ($_POST['status'] ?? '');
-
-      
-
-        $status = in_array($statusPost, Agendamento::STATUS, true)
-            ? $statusPost
-            : 'agendado';
-
-
-        $erro = $this->validarCampos($cachorroId, $servicoId, $data, $hora);
-
-        if ($erro === null && Agendamento::horarioOcupado($data, $hora, $id)) {
-            $erro = 'Este horário já está ocupado. Escolha outro.';
-        }
-
-        if ($erro !== null) {
-            $this->renderFormulario([
-                'id'          => $id,
-                'cachorro_id' => $cachorroId,
-                'servico_id'  => $servicoId,
-                'data'        => $data,
-                'hora'        => $hora,
-                'status'      => $status,
-                'observacoes' => $observacoes,
-            ], $erro);
-
-            return;
-        }
-
-        try {
-            Agendamento::update(
-                $id,
-                $cachorroId,
-                $servicoId,
-                $data,
-                $hora,
-                $observacoes !== '' ? $observacoes : null,
-                $status
-            );
-
-            Session::setFlash('Agendamento atualizado com sucesso.');
-            $this->redirect('/agendamentos');
-        } catch (PDOException $e) {
-            $this->renderFormulario([
-                'id'          => $id,
-                'cachorro_id' => $cachorroId,
-                'servico_id'  => $servicoId,
-                'data'        => $data,
-                'hora'        => $hora,
-                'status'      => $status,
-                'observacoes' => $observacoes,
-            ], $this->mensagemErroBanco($e));
-        }
-    }
 
     /**
      * Troca rápida de status (botões do dashboard e da listagem).
@@ -379,6 +316,14 @@ class AgendamentoController extends Controller
     {
         $id = (int) $params['id'];
 
+        $agendamento = Agendamento::find($id);
+        if ($agendamento === null) {
+            http_response_code(404);
+            echo 'Agendamento não encontrado.';
+            return;
+        }
+        $this->exigirPropriedade($agendamento['usuario_id'] ?? null);
+
         try {
             Agendamento::delete($id);
         } catch (PDOException $e) {
@@ -393,6 +338,76 @@ class AgendamentoController extends Controller
         }
 
         $this->redirect('/agendamentos');
+    }
+
+    public function update(array $params): void
+    {
+        $id          = (int) $params['id'];
+
+        $agendamento = Agendamento::find($id);
+        if ($agendamento === null) {
+            http_response_code(404);
+            echo 'Agendamento não encontrado.';
+            return;
+        }
+        $this->exigirPropriedade($agendamento['usuario_id'] ?? null);
+
+        $cachorroId  = (int) ($_POST['cachorro_id'] ?? 0);
+        $servicoId   = (int) ($_POST['servico_id'] ?? 0);
+        $data        = trim((string) ($_POST['data'] ?? ''));
+        $hora        = trim((string) ($_POST['hora'] ?? ''));
+        $observacoes = trim((string) ($_POST['observacoes'] ?? ''));
+
+        $statusPost = (string) ($_POST['status'] ?? '');
+
+        $status = in_array($statusPost, Agendamento::STATUS, true)
+            ? $statusPost
+            : 'agendado';
+
+        $erro = $this->validarCampos($cachorroId, $servicoId, $data, $hora);
+
+        if ($erro === null && Agendamento::horarioOcupado($data, $hora, $id)) {
+            $erro = 'Este horário já está ocupado. Escolha outro.';
+        }
+
+        if ($erro !== null) {
+            $this->renderFormulario([
+                'id'          => $id,
+                'cachorro_id' => $cachorroId,
+                'servico_id'  => $servicoId,
+                'data'        => $data,
+                'hora'        => $hora,
+                'status'      => $status,
+                'observacoes' => $observacoes,
+            ], $erro);
+
+            return;
+        }
+
+        try {
+            Agendamento::update(
+                $id,
+                $cachorroId,
+                $servicoId,
+                $data,
+                $hora,
+                $observacoes !== '' ? $observacoes : null,
+                $status
+            );
+
+            Session::setFlash('Agendamento atualizado com sucesso.');
+            $this->redirect('/agendamentos');
+        } catch (PDOException $e) {
+            $this->renderFormulario([
+                'id'          => $id,
+                'cachorro_id' => $cachorroId,
+                'servico_id'  => $servicoId,
+                'data'        => $data,
+                'hora'        => $hora,
+                'status'      => $status,
+                'observacoes' => $observacoes,
+            ], $this->mensagemErroBanco($e));
+        }
     }
 
     /**

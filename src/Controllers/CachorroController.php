@@ -92,9 +92,34 @@ class CachorroController extends Controller
         ]);
     }
 
+
+    public function destroy(array $params): void
+    {
+        //  CASCADE no banco — excluir o cachorro apaga os agendamentos dele !!!
+        $pet = Cachorro::find((int) $params['id']);
+        if ($pet === null) {
+            http_response_code(404);
+            echo 'Cachorro não encontrado.';
+            return;
+        }
+        $this->exigirPropriedade($pet['usuario_id'] ?? null);
+
+        Cachorro::delete((int) $params['id']);
+
+        $this->redirect('/pets');
+    }
+
     public function update(array $params): void
     {
-        $id             = (int) $params['id'];
+        $id = (int) $params['id'];
+        $pet = Cachorro::find($id);
+        if ($pet === null) {
+            http_response_code(404);
+            echo 'Cachorro não encontrado.';
+            return;
+        }
+        $this->exigirPropriedade($pet['usuario_id'] ?? null);
+
         $nome           = trim((string) ($_POST['nome'] ?? ''));
         $proprietarioId = (int) ($_POST['proprietario_id'] ?? 0);
         $raca           = trim((string) ($_POST['raca'] ?? ''));
@@ -129,14 +154,6 @@ class CachorroController extends Controller
         Session::setFlash('Pet atualizado com sucesso.');
         $this->redirect('/pets');
     }
-
-    public function destroy(array $params): void
-{
-    //  CASCADE no banco — excluir o cachorro apaga os agendamentos dele !!!
-    Cachorro::delete((int) $params['id']);
-
-    $this->redirect('/pets');
-}
 
 
 }

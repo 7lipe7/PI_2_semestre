@@ -48,6 +48,17 @@ if ($senha === '') {
     exit(1);
 }
 
+// Política de senha forte:
+//  - mínimo 8 caracteres
+//  - pelo menos uma letra maiúscula
+//  - pelo menos uma letra minúscula
+//  - pelo menos um número
+//  - pelo menos um caractere especial
+if (!preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/', $senha)) {
+    fwrite(STDERR, "A senha deve ter pelo menos 8 caracteres, incluindo maiúscula, minúscula, número e caractere especial.\n");
+    exit(1);
+}
+
 $pdo = getConnection();
 
 // Nunca guardamos a senha: só o hash bcrypt.

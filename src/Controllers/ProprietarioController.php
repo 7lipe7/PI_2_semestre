@@ -79,9 +79,33 @@ class ProprietarioController extends Controller{
         ]);
     }
 
+    public function destroy(array $params): void
+    {
+        // ATENÇÃO: CASCADE no banco — exclui os cachorros (e agendamentos) do cliente (entao alertar no front)
+        $cliente = Proprietario::find((int) $params['id']);
+        if ($cliente === null) {
+            http_response_code(404);
+            echo 'Cliente não encontrado.';
+            return;
+        }
+        $this->exigirPropriedade($cliente['usuario_id'] ?? null);
+
+        Proprietario::delete((int) $params['id']);
+
+        $this->redirect('/clientes');
+    }
+
     public function update(array $params): void
     {
         $id      = (int) $params['id'];
+        $cliente = Proprietario::find($id);
+        if ($cliente === null) {
+            http_response_code(404);
+            echo 'Cliente não encontrado.';
+            return;
+        }
+        $this->exigirPropriedade($cliente['usuario_id'] ?? null);
+
         $nome    = trim((string) ($_POST['nome'] ?? ''));
         $celular = trim((string) ($_POST['celular'] ?? ''));
         $obs     = trim((string) ($_POST['observacoes'] ?? ''));
@@ -103,13 +127,6 @@ class ProprietarioController extends Controller{
         Proprietario::update($id, $nome, $celular, $obs !== '' ? $obs : null, $endereco);
 
         Session::setFlash('Cliente atualizado com sucesso.');
-        $this->redirect('/clientes');
-    }
-    public function destroy(array $params): void
-    {
-        // ATENÇÃO: CASCADE no banco — exclui os cachorros (e agendamentos) do cliente (entao alertar no front)
-        Proprietario::delete((int) $params['id']);
-
         $this->redirect('/clientes');
     }
 }

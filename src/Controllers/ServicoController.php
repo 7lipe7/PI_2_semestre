@@ -76,9 +76,52 @@ class ServicoController extends Controller
         ]);
     }
 
+    public function destroy(array $params): void
+    {
+        $id    = (int) $params['id'];
+        $aviso = null;
+
+        $servico = Servico::find($id);
+        if ($servico === null) {
+            http_response_code(404);
+            echo 'Serviço não encontrado.';
+            return;
+        }
+        $this->exigirPropriedade($servico['usuario_id'] ?? null);
+
+        if (Servico::emUso($id)) {
+            // Já usado em agendamentos: preserva o histórico e só inativa
+            Servico::inativar($id);
+            $aviso = 'Este serviço já foi usado em agendamentos e foi apenas inativado (não aparece mais na marcação).';
+        } else {
+            try {
+                Servico::delete($id);
+            } catch (PDOException) {
+                // Rede de segurança: nunca deixar a tela de Fatal error aparecer
+                Servico::inativar($id);
+                $aviso = 'Não foi possível excluir este serviço; ele foi inativado.';
+            }
+        }
+
+        $this->render('servicos/index', [
+            'servicos' => Servico::all(),
+            'aviso'    => $aviso,
+            'navAtivo' => 'servicos',
+        ]);
+    }
+
     public function update(array $params): void
     {
         $id   = (int) $params['id'];
+
+        $servico = Servico::find($id);
+        if ($servico === null) {
+            http_response_code(404);
+            echo 'Serviço não encontrado.';
+            return;
+        }
+        $this->exigirPropriedade($servico['usuario_id'] ?? null);
+
         $form = $this->lerFormulario();
 
         if ($form['erro'] !== null) {
@@ -108,32 +151,6 @@ class ServicoController extends Controller
 
         Session::setFlash('Serviço atualizado com sucesso.');
         $this->redirect('/servicos');
-    }
-
-    public function destroy(array $params): void
-    {
-        $id    = (int) $params['id'];
-        $aviso = null;
-
-        if (Servico::emUso($id)) {
-            // Já usado em agendamentos: preserva o histórico e só inativa
-            Servico::inativar($id);
-            $aviso = 'Este serviço já foi usado em agendamentos e foi apenas inativado (não aparece mais na marcação).';
-        } else {
-            try {
-                Servico::delete($id);
-            } catch (PDOException) {
-                // Rede de segurança: nunca deixar a tela de Fatal error aparecer
-                Servico::inativar($id);
-                $aviso = 'Não foi possível excluir este serviço; ele foi inativado.';
-            }
-        }
-
-        $this->render('servicos/index', [
-            'servicos' => Servico::all(),
-            'aviso'    => $aviso,
-            'navAtivo' => 'servicos',
-        ]);
     }
 
 
