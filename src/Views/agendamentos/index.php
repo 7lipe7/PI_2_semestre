@@ -262,14 +262,6 @@ $categorias = ['todos' => ['rotulo' => 'Todos', 'icone' => 'layout-grid']] + \Ag
     </div>
 </div>
 
-<?php if (!empty($agendamentoModalAberto)): ?>
-    <?php
-    $agendamento = $agendamentoFormulario ?? [];
-    $modalAgendamento = true;
-    require __DIR__ . '/form.php';
-    ?>
-<?php endif; ?>
-
 <script src="/assets/js/agendamentos-filtro.js"></script>
 
 <script nonce="<?= \Core\Csp::nonce() ?>">
@@ -326,37 +318,3 @@ $categorias = ['todos' => ['rotulo' => 'Todos', 'icone' => 'layout-grid']] + \Ag
         });
     });
 </script>
-
-<?php if (!empty($agendamentoModalAberto)): ?>
-    <script nonce="<?= \Core\Csp::nonce() ?>">
-        document.addEventListener('DOMContentLoaded', function () {
-            const backdrop = document.getElementById('agendamentoModalBackdrop');
-            const closeButton = document.getElementById('agendamentoModalClose');
-            const cancelButton = document.getElementById('agendamentoModalCancel');
-            const errorNotice = document.getElementById('agendamentoErroAviso');
-
-            if (!backdrop) return;
-
-            const closeModal = () => {
-                backdrop.classList.add('hidden');
-                backdrop.setAttribute('aria-hidden', 'true');
-            };
-
-            closeButton?.addEventListener('click', closeModal);
-            cancelButton?.addEventListener('click', closeModal);
-            backdrop.addEventListener('click', (event) => {
-                if (event.target === backdrop) closeModal();
-            });
-            document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape') closeModal();
-            });
-
-            if (errorNotice) {
-                window.setTimeout(() => {
-                    errorNotice.classList.add('agenda-aviso--saindo');
-                    window.setTimeout(() => errorNotice.remove(), 180);
-                }, 3000);
-            }
-        });
-    </script>
-<?php endif; ?>

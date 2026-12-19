@@ -35,7 +35,7 @@ class AgendamentoController extends Controller
 
     public function create(array $params = []): void
     {
-        $this->renderIndiceComModal();
+        $this->renderFormulario();
     }
 
     public function store(array $params = []): void
@@ -53,7 +53,7 @@ class AgendamentoController extends Controller
         }
 
         if ($erro !== null) {
-            $this->renderIndiceComModal([
+            $this->renderFormulario([
                 'cachorro_id' => $cachorroId,
                 'servico_id'  => $servicoId,
                 'data'        => $data,
@@ -76,7 +76,7 @@ class AgendamentoController extends Controller
             Session::setFlash('Agendamento marcado com sucesso.');
             $this->redirect('/agendamentos');
         } catch (PDOException $e) {
-            $this->renderIndiceComModal([
+            $this->renderFormulario([
                 'cachorro_id' => $cachorroId,
                 'servico_id'  => $servicoId,
                 'data'        => $data,
@@ -96,7 +96,7 @@ class AgendamentoController extends Controller
             return;
         }
 
-        $this->renderIndiceComModal($agendamento);
+        $this->renderFormulario($agendamento);
     }
 
     public function update(array $params): void
@@ -124,7 +124,7 @@ class AgendamentoController extends Controller
         }
 
         if ($erro !== null) {
-            $this->renderIndiceComModal([
+            $this->renderFormulario([
                 'id'          => $id,
                 'cachorro_id' => $cachorroId,
                 'servico_id'  => $servicoId,
@@ -151,7 +151,7 @@ class AgendamentoController extends Controller
             Session::setFlash('Agendamento atualizado com sucesso.');
             $this->redirect('/agendamentos');
         } catch (PDOException $e) {
-            $this->renderIndiceComModal([
+            $this->renderFormulario([
                 'id'          => $id,
                 'cachorro_id' => $cachorroId,
                 'servico_id'  => $servicoId,
@@ -275,13 +275,10 @@ class AgendamentoController extends Controller
         } catch (PDOException $e) {
             error_log('Falha ao excluir agendamento #' . $id . ': ' . $e->getMessage());
 
-            $this->render('agendamentos/form', [
-                'agendamento' => Agendamento::find($id) ?? [],
-                'cachorros'   => Cachorro::all(),
-                'servicos'    => $this->servicosDisponiveis(Agendamento::find($id)),
-                'erro'        => 'Não foi possível excluir este agendamento. Tente novamente.',
-                'navAtivo'    => 'agendamentos',
-            ]);
+            $this->renderFormulario(
+                Agendamento::find($id) ?? [],
+                'Não foi possível excluir este agendamento. Tente novamente.'
+            );
 
             return;
         }
@@ -306,19 +303,14 @@ class AgendamentoController extends Controller
         return null;
     }
 
-    private function renderIndiceComModal(array $agendamento = [], ?string $erro = null): void
+    private function renderFormulario(array $agendamento = [], ?string $erro = null): void
     {
-        $agendamentos = Agendamento::all();
-
-        $this->render('agendamentos/index', [
-            'agendamentos'           => $agendamentos,
-            'contagem'               => Agendamento::contagemPorCategoria($agendamentos),
-            'cachorros'              => Cachorro::all(),
-            'servicos'               => $this->servicosDisponiveis($agendamento),
-            'agendamentoModalAberto' => true,
-            'agendamentoFormulario'  => $agendamento,
-            'erro'                   => $erro,
-            'navAtivo'               => 'agendamentos',
+        $this->render('agendamentos/form', [
+            'agendamento' => $agendamento,
+            'cachorros'   => Cachorro::all(),
+            'servicos'    => $this->servicosDisponiveis($agendamento),
+            'erro'        => $erro,
+            'navAtivo'    => 'agendamentos',
         ]);
     }
 

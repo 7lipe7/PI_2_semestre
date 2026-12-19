@@ -19,18 +19,9 @@ if (!empty($agendamento['cachorro_id'])) {
 }
 
 $statusAtual = $valor('status', 'agendado');
-$modalAgendamento = !empty($modalAgendamento);
 ?>
-<?php if ($modalAgendamento): ?>
-    <div class="cliente-modal-backdrop" id="agendamentoModalBackdrop" aria-hidden="false">
-        <div class="cliente-modal cliente-modal--service-style agendamento-form-modal" role="dialog" aria-modal="true" aria-labelledby="agendamento-form-title">
-            <div class="agendamento-form-card">
-                <button type="button" class="cliente-modal__close cliente-modal__close--inside" id="agendamentoModalClose" aria-label="Fechar modal">&times;</button>
-            <?php else: ?>
-
-                <div class="agendamento-form-page">
-                    <div class="agendamento-form-card">
-                    <?php endif; ?>
+<div class="agendamento-form-page">
+    <div class="agendamento-form-card">
                     <div class="agendamento-form-header">
                         <div class="agendamento-form-icon" aria-hidden="true">
                             <i data-lucide="calendar-clock"></i>
@@ -41,7 +32,7 @@ $modalAgendamento = !empty($modalAgendamento);
                         </div>
                     </div>
 
-                    <?php if ($erro !== null && !$modalAgendamento): ?>
+                    <?php if ($erro !== null): ?>
                         <p class="form-erro"><strong><?= \Core\e($erro) ?></strong></p>
                     <?php endif; ?>
 
@@ -138,38 +129,15 @@ $modalAgendamento = !empty($modalAgendamento);
                             </div>
 
                             <div class="agendamento-form__actions">
-                                <button type="submit" class="botao<?= $modalAgendamento ? ' cliente-modal__submit' : '' ?>">
-                                    <?php if ($modalAgendamento): ?>
-                                        <i data-lucide="<?= $editando ? 'save' : 'calendar-plus' ?>" aria-hidden="true"></i>
-                                        <span><?= $editando ? 'Salvar alterações' : 'Marcar agendamento' ?></span>
-                                    <?php else: ?>
-                                        <?= $editando ? 'Salvar alterações' : 'Marcar agendamento' ?>
-                                    <?php endif; ?>
+                                <button type="submit" class="botao">
+                                    <?= $editando ? 'Salvar alterações' : 'Marcar agendamento' ?>
                                 </button>
-                                <?php if ($modalAgendamento): ?>
-                                    <button type="button" class="cliente-modal__cancel" id="agendamentoModalCancel">Cancelar</button>
-                                <?php else: ?>
-                                    <a href="/agendamentos" class="btn btn-light agendamento-form__cancel">excluir</a>
-                                <?php endif; ?>
+                                <a href="/agendamentos" class="btn btn-light agendamento-form__cancel">Cancelar</a>
                             </div>
 
-
-
                     </form>
-                    <?php if ($modalAgendamento): ?>
-                    </div>
-                </div>
-            </div>
-        <?php else: ?>
-        </div>
     </div>
-<?php endif; ?>
-
-<?php if ($modalAgendamento && $erro !== null): ?>
-    <p class="agenda-aviso agenda-aviso--erro agendamento-toast" id="agendamentoErroAviso" role="alert" aria-atomic="true">
-        <?= \Core\e($erro) ?>
-    </p>
-<?php endif; ?>
+</div>
 
 <?php
 $petsJson = json_encode(
