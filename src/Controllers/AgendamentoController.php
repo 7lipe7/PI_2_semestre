@@ -16,7 +16,11 @@ class AgendamentoController extends Controller
 {
     public function index(array $params = []): void
     {
+        $inicioConsulta = hrtime(true);
         $agendamentos = Agendamento::all();
+        $tempoConsulta = (hrtime(true) - $inicioConsulta) / 1_000_000;
+
+        header('Server-Timing: agendamentos;dur=' . number_format($tempoConsulta, 2, '.', ''));
 
         $this->render('agendamentos/index', [
             'agendamentos' => $agendamentos,

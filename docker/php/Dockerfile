@@ -3,12 +3,18 @@ FROM php:8.4-apache
 
 ENV TZ=America/Sao_Paulo
 
-RUN docker-php-ext-install pdo pdo_mysql \
+RUN docker-php-ext-install pdo pdo_mysql opcache \
       && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
       && echo "$TZ" > /etc/timezone
 
 # Erros somente nos logs
-RUN printf 'display_errors=Off\nlog_errors=On\nerror_log=/dev/stderr\n' \
+RUN printf 'display_errors=Off\nlog_errors=On\nerror_log=/dev/stderr\n\
+opcache.enable=1\n\
+opcache.memory_consumption=128\n\
+opcache.interned_strings_buffer=16\n\
+opcache.max_accelerated_files=10000\n\
+opcache.validate_timestamps=1\n\
+opcache.revalidate_freq=2\n' \
       > /usr/local/etc/php/conf.d/zz-app.ini
 
 RUN a2enmod rewrite \
