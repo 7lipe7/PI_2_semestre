@@ -194,6 +194,7 @@ $notificacaoSucesso = \Core\Session::getFlash();
         <?php endif; ?>
     </header>
 
+    <?php /** @var string $content HTML gerado por Core\Controller::render(). */ ?>
     <main>
         <?= $content ?>
     </main>

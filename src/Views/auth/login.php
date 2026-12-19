@@ -80,7 +80,7 @@
     <?php if (($erro ?? null) !== null): ?>
         <div class="login-erro" id="loginErro" role="alert" aria-atomic="true">
             <i data-lucide="circle-alert" aria-hidden="true"></i>
-            <span><?= \Core\e($erro) ?></span>
+            <span><?= \Core\e($erro ?? '') ?></span>
         </div>
     <?php endif; ?>
 

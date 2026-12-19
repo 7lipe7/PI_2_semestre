@@ -362,7 +362,7 @@ class AgendamentoController extends Controller
             return 'A operação conflitou com outra execução. Tente novamente.';
         }
 
-        if ($codigo === 'HY000' || $e->getCode() === 'HY000') {
+        if ($codigo === 'HY000') {
             return 'Falha na conexão com o banco de dados. Tente novamente.';
         }
 
