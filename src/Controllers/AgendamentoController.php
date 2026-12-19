@@ -21,8 +21,6 @@ class AgendamentoController extends Controller
         $this->render('agendamentos/index', [
             'agendamentos' => $agendamentos,
             'contagem'     => Agendamento::contagemPorCategoria($agendamentos),
-            'cachorros'    => Cachorro::all(),
-            'servicos'     => $this->servicosDisponiveis(),
             'navAtivo'     => 'agendamentos',
         ]);
     }

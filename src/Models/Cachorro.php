@@ -8,7 +8,15 @@ class Cachorro
 {
     public static function all(?string $busca = null): array
     {
-        $sql = 'SELECT c.*, p.nome AS proprietario_nome
+        $sql = 'SELECT
+                    c.id,
+                    c.proprietario_id,
+                    c.nome,
+                    c.raca,
+                    c.porte,
+                    c.pelagem,
+                    c.observacoes,
+                    p.nome AS proprietario_nome
                 FROM cachorros c
                 INNER JOIN proprietarios p
                     ON p.id = c.proprietario_id';

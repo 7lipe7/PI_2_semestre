@@ -15,7 +15,7 @@ class Proprietario
     public static function all(): array
     {
         return getConnection()
-            ->query('SELECT * FROM proprietarios ORDER BY nome')
+            ->query('SELECT id, nome FROM proprietarios ORDER BY nome')
             ->fetchAll();
     }
 

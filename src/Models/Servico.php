@@ -12,7 +12,7 @@ class Servico
 {
     public static function all(bool $somenteAtivos = false): array
     {
-        $sql = 'SELECT * FROM servicos';
+        $sql = 'SELECT id, nome, descricao, preco, ativo FROM servicos';
 
         if ($somenteAtivos) {
             $sql .= ' WHERE ativo = 1';

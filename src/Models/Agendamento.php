@@ -158,7 +158,11 @@ class Agendamento
         return getConnection()
             ->query(
                 'SELECT
-                    a.*,
+                    a.id,
+                    a.data,
+                    a.hora,
+                    a.status,
+                    a.observacoes,
                     c.nome AS cachorro_nome,
                     p.nome AS proprietario_nome,
                     s.nome AS servico_nome,
@@ -211,7 +215,9 @@ class Agendamento
     {
         $stmt = getConnection()->prepare(
             'SELECT
-                a.*,
+                a.id,
+                a.hora,
+                a.status,
                 c.nome AS cachorro_nome,
                 p.nome AS proprietario_nome,
                 s.nome AS servico_nome
