@@ -21,10 +21,12 @@ class AgendamentoController extends Controller
         $cursorData = $_GET['cursor_data'] ?? null;
         $cursorHora = $_GET['cursor_hora'] ?? null;
         $direcao = $_GET['direcao'] ?? 'proxima';
+        $temCursorData = $cursorData !== null;
+        $temCursorHora = $cursorHora !== null;
 
-        if (!is_string($categoria) || !in_array($categoria, $categoriasPermitidas, true)
-            || !is_string($direcao) || !in_array($direcao, ['proxima', 'anterior'], true)
-            || (($cursorData === null) !== ($cursorHora === null))
+        if (!\is_string($categoria) || !\in_array($categoria, $categoriasPermitidas, true)
+            || !\is_string($direcao) || !\in_array($direcao, ['proxima', 'anterior'], true)
+            || $temCursorData !== $temCursorHora
         ) {
             $this->responderPaginacaoInvalida();
             return;
@@ -32,7 +34,7 @@ class AgendamentoController extends Controller
 
         $cursor = null;
         if ($cursorData !== null || $cursorHora !== null) {
-            if (!is_string($cursorData) || !is_string($cursorHora)) {
+            if (!\is_string($cursorData) || !\is_string($cursorHora)) {
                 $this->responderPaginacaoInvalida();
                 return;
             }
@@ -69,7 +71,7 @@ class AgendamentoController extends Controller
 
         header('Server-Timing: agendamentos;dur=' . number_format($tempoConsulta, 2, '.', ''));
 
-        $temMaisResultados = count($agendamentos) > Agendamento::ITENS_POR_PAGINA;
+        $temMaisResultados = \count($agendamentos) > Agendamento::ITENS_POR_PAGINA;
         if ($temMaisResultados) {
             array_pop($agendamentos);
         }

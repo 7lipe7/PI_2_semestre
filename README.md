@@ -304,7 +304,7 @@ docker/php/db/migrations/005_minha_mudanca.sql
 | `003_login_tentativas.sql` | Cria `login_tentativas`, o contador de tentativas para o bloqueio de força bruta do login |
 | `004_indices_busca.sql` | Cria os índices de busca por nome e de filtro por status/data nas listagens |
 | `005_endereco_proprietarios.sql` | Adiciona `endereco` aos proprietários e mantém registros existentes com endereço vazio |
-| `007_indice_status_data_hora.sql` | Substitui o índice de status/data pelo índice que também ordena por hora |
+| `007_indice_status_data_hora.sql` | Adiciona o índice composto usado pelo filtro e cursor da listagem |
 
 Aplicar manualmente em um banco que já existe — **sempre na ordem numérica**:
 

@@ -42,7 +42,7 @@ $categorias = ['todos' => ['rotulo' => 'Todos', 'icone' => 'layout-grid']] + \Ag
     <div class="agendamentos-filtros" role="group" aria-label="Filtrar agendamentos por categoria">
         <?php foreach ($categorias as $chave => $categoria): ?>
             <a
-                href="/agendamentos?<?= http_build_query(['categoria' => $chave]) ?>"
+                href="<?= \Core\e('/agendamentos?' . http_build_query(['categoria' => $chave])) ?>"
                 class="agendamentos-filtro<?= $categoriaSelecionada === $chave ? ' is-ativo' : '' ?>"
                 <?= $categoriaSelecionada === $chave ? 'aria-current="page"' : '' ?>>
                 <i data-lucide="<?= \Core\e($categoria['icone']) ?>" aria-hidden="true"></i>

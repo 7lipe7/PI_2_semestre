@@ -83,9 +83,20 @@ $c->exec("CREATE TABLE IF NOT EXISTS agendamentos (
     CONSTRAINT fk_agendamento_servico
         FOREIGN KEY (servico_id) REFERENCES servicos (id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT uq_agenda_horario UNIQUE (data, hora),
-    INDEX idx_agendamentos_status_data_hora (status, data, hora)
+    CONSTRAINT uq_agenda_horario UNIQUE (data, hora)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+$indicesAgendamentos = $c->query('SHOW INDEX FROM agendamentos')->fetchAll(PDO::FETCH_ASSOC);
+$nomesIndicesAgendamentos = array_column($indicesAgendamentos, 'Key_name');
+if (!in_array('idx_agendamentos_status_data_hora', $nomesIndicesAgendamentos, true)) {
+    $c->exec(
+        'CREATE INDEX idx_agendamentos_status_data_hora
+         ON agendamentos (status, data, hora)'
+    );
+}
+if (in_array('idx_agendamentos_status_data', $nomesIndicesAgendamentos, true)) {
+    $c->exec('DROP INDEX idx_agendamentos_status_data ON agendamentos');
+}
 
 $c->exec("CREATE TABLE IF NOT EXISTS historico_agendamentos (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
