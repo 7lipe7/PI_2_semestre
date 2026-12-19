@@ -34,6 +34,7 @@ class AuthController extends Controller
     {
         Csrf::exigir();
 
+        $inicioLogin = hrtime(true);
         $login = trim((string) ($_POST['login'] ?? ''));
         $senha = (string) ($_POST['senha'] ?? '');
 
@@ -51,7 +52,9 @@ class AuthController extends Controller
         // Bloqueio de força bruta: conta tentativas malsucedidas recentes
         // do mesmo login vindas do mesmo IP, dentro da janela.
         $ip   = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+        $inicioContagem = hrtime(true);
         $tentativas = TentativaLogin::contar($login, $ip, self::JANELA_BLOQUEIO_MIN);
+        $tempoContagem = (hrtime(true) - $inicioContagem) / 1_000_000;
 
         if ($tentativas >= self::MAX_TENTATIVAS) {
             // Não dizemos quantas faltam nem distinguimos login existente de
@@ -61,7 +64,9 @@ class AuthController extends Controller
             $this->redirect('/login');
         }
 
+        $inicioBuscaUsuario = hrtime(true);
         $usuario = Usuario::findByLogin($login);
+        $tempoBuscaUsuario = (hrtime(true) - $inicioBuscaUsuario) / 1_000_000;
 
 
         if ($usuario === null) {
@@ -76,6 +81,7 @@ class AuthController extends Controller
             $this->redirect('/login');
         }
 
+        $inicioVerificacaoSenha = hrtime(true);
         if (!Usuario::verificarSenha($usuario, $senha)) {
             TentativaLogin::registrar($login, $ip);
 
@@ -83,11 +89,20 @@ class AuthController extends Controller
 
             $this->redirect('/login');
         }
+        $tempoVerificacaoSenha = (hrtime(true) - $inicioVerificacaoSenha) / 1_000_000;
 
         // Login confirmado: o histórico de erros é zerado, para que o próximo
         // erro do usuário legítimo comece do zero em vez de herdar as
         // tentativas de um ataque anterior.
+        $inicioLimpeza = hrtime(true);
         TentativaLogin::limpar($login, $ip);
+        $tempoLimpeza = (hrtime(true) - $inicioLimpeza) / 1_000_000;
+
+        header('Server-Timing: login;dur=' . number_format((hrtime(true) - $inicioLogin) / 1_000_000, 2, '.', '')
+            . ', attempts;dur=' . number_format($tempoContagem, 2, '.', '')
+            . ', user;dur=' . number_format($tempoBuscaUsuario, 2, '.', '')
+            . ', password;dur=' . number_format($tempoVerificacaoSenha, 2, '.', '')
+            . ', cleanup;dur=' . number_format($tempoLimpeza, 2, '.', ''));
 
         // Login confirmado: descarta a tentativa guardada e troca o id
         Session::pegarLoginTentativa();

@@ -17,7 +17,11 @@ class HomeController extends Controller
         $dataInformada = $_GET['data'] ?? null;
         $data = $this->dataSelecionada(is_string($dataInformada) ? $dataInformada : null) ?? $hoje;
 
+        $inicioConsulta = hrtime(true);
         $agendamentos = Agendamento::byData($data);
+        $tempoConsulta = (hrtime(true) - $inicioConsulta) / 1_000_000;
+
+        header('Server-Timing: agenda;dur=' . number_format($tempoConsulta, 2, '.', ''));
 
         $this->render('home/home', [
             'agendamentos'    => $agendamentos,
