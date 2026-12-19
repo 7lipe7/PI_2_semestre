@@ -6,6 +6,8 @@ require_once __DIR__ . '/../config/database.php';
 
 class Agendamento
 {
+    public const ITENS_POR_PAGINA = 20;
+
     /** Lista canônica dos status aceitos (usada também pelo controller). */
     public const STATUS = ['agendado', 'andamento', 'concluido', 'cancelado'];
 
@@ -66,23 +68,6 @@ class Agendamento
         $status = self::normalizarStatus($agendamento['status'] ?? 'agendado');
 
         return $status === 'agendado' ? 'proximos' : $status;
-    }
-
-    /** Quantos agendamentos existem em cada categoria (chave 'todos' inclusa). */
-    public static function contagemPorCategoria(array $agendamentos): array
-    {
-        $contagem = array_fill_keys(array_keys(self::CATEGORIAS), 0);
-        $contagem['todos'] = count($agendamentos);
-
-        foreach ($agendamentos as $agendamento) {
-            $categoria = self::categoriaDe($agendamento);
-
-            if (isset($contagem[$categoria])) {
-                $contagem[$categoria]++;
-            }
-        }
-
-        return $contagem;
     }
 
     /** Total de cada status numa lista de agendamentos (usado no resumo do dia). */
@@ -153,11 +138,32 @@ class Agendamento
         return (int) $stmt->fetchColumn() > 0;
     }
 
-    public static function all(): array
+    /**
+     * Busca uma página sem contar/ler todo o conjunto de resultados.
+     *
+     * @param array{data: string, hora: string}|null $cursor
+     */
+    public static function pagina(?string $status, ?array $cursor = null, bool $anteriores = false): array
     {
-        return getConnection()
-            ->query(
-                'SELECT
+        $condicoes = [];
+        $parametros = [];
+
+        if ($status !== null) {
+            $condicoes[] = 'a.status = :status';
+            $parametros[':status'] = $status;
+        }
+
+        if ($cursor !== null) {
+            $operador = $anteriores ? '<' : '>';
+            $condicoes[] = "(a.data {$operador} :cursor_data OR "
+                . "(a.data = :cursor_data_igual AND a.hora {$operador} :cursor_hora))";
+            $parametros[':cursor_data'] = $cursor['data'];
+            $parametros[':cursor_data_igual'] = $cursor['data'];
+            $parametros[':cursor_hora'] = $cursor['hora'];
+        }
+
+        $ordem = $anteriores ? 'DESC' : 'ASC';
+        $sql = 'SELECT
                     a.id,
                     a.data,
                     a.hora,
@@ -173,10 +179,19 @@ class Agendamento
                 INNER JOIN proprietarios p
                     ON p.id = c.proprietario_id
                 INNER JOIN servicos s
-                    ON s.id = a.servico_id
-                ORDER BY a.data, a.hora;'
-            )
-            ->fetchAll();
+                    ON s.id = a.servico_id';
+
+        if ($condicoes !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $condicoes);
+        }
+
+        $sql .= " ORDER BY a.data {$ordem}, a.hora {$ordem}"
+            . ' LIMIT ' . (self::ITENS_POR_PAGINA + 1);
+
+        $stmt = getConnection()->prepare($sql);
+        $stmt->execute($parametros);
+
+        return $stmt->fetchAll();
     }
 
     public static function find(int $id): ?array

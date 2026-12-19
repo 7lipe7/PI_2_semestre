@@ -16,16 +16,119 @@ class AgendamentoController extends Controller
 {
     public function index(array $params = []): void
     {
+        $categoria = $_GET['categoria'] ?? 'todos';
+        $categoriasPermitidas = array_merge(['todos'], array_keys(Agendamento::CATEGORIAS));
+        $cursorData = $_GET['cursor_data'] ?? null;
+        $cursorHora = $_GET['cursor_hora'] ?? null;
+        $direcao = $_GET['direcao'] ?? 'proxima';
+
+        if (!is_string($categoria) || !in_array($categoria, $categoriasPermitidas, true)
+            || !is_string($direcao) || !in_array($direcao, ['proxima', 'anterior'], true)
+            || (($cursorData === null) !== ($cursorHora === null))
+        ) {
+            $this->responderPaginacaoInvalida();
+            return;
+        }
+
+        $cursor = null;
+        if ($cursorData !== null || $cursorHora !== null) {
+            if (!is_string($cursorData) || !is_string($cursorHora)) {
+                $this->responderPaginacaoInvalida();
+                return;
+            }
+
+            $dataCursorValida = DateTimeImmutable::createFromFormat('!Y-m-d', $cursorData);
+            $horaCursorValida = DateTimeImmutable::createFromFormat('!H:i:s', $cursorHora);
+            if (
+                $dataCursorValida === false
+                || $dataCursorValida->format('Y-m-d') !== $cursorData
+                || $horaCursorValida === false
+                || $horaCursorValida->format('H:i:s') !== $cursorHora
+            ) {
+                $this->responderPaginacaoInvalida();
+                return;
+            }
+
+            $cursor = ['data' => $cursorData, 'hora' => $cursorHora];
+        }
+
+        if ($direcao === 'anterior' && $cursor === null) {
+            $this->responderPaginacaoInvalida();
+            return;
+        }
+
+        $status = match ($categoria) {
+            'todos' => null,
+            'proximos' => 'agendado',
+            default => $categoria,
+        };
+
         $inicioConsulta = hrtime(true);
-        $agendamentos = Agendamento::all();
+        $agendamentos = Agendamento::pagina($status, $cursor, $direcao === 'anterior');
         $tempoConsulta = (hrtime(true) - $inicioConsulta) / 1_000_000;
 
         header('Server-Timing: agendamentos;dur=' . number_format($tempoConsulta, 2, '.', ''));
 
+        $temMaisResultados = count($agendamentos) > Agendamento::ITENS_POR_PAGINA;
+        if ($temMaisResultados) {
+            array_pop($agendamentos);
+        }
+
+        if ($direcao === 'anterior') {
+            $temPaginaAnterior = $temMaisResultados;
+            $temProximaPagina = $cursor !== null;
+            $agendamentos = array_reverse($agendamentos);
+        } else {
+            $temPaginaAnterior = $cursor !== null;
+            $temProximaPagina = $temMaisResultados;
+        }
+
+        $urlPaginaAnterior = null;
+        $urlProximaPagina = null;
+        if ($agendamentos !== []) {
+            if ($temPaginaAnterior) {
+                $primeiro = $agendamentos[0];
+                $urlPaginaAnterior = $this->urlPaginacao(
+                    $categoria,
+                    ['data' => (string) $primeiro['data'], 'hora' => (string) $primeiro['hora']],
+                    'anterior'
+                );
+            }
+            if ($temProximaPagina) {
+                $ultimo = $agendamentos[array_key_last($agendamentos)];
+                $urlProximaPagina = $this->urlPaginacao(
+                    $categoria,
+                    ['data' => (string) $ultimo['data'], 'hora' => (string) $ultimo['hora']],
+                    'proxima'
+                );
+            }
+        }
+
         $this->render('agendamentos/index', [
-            'agendamentos' => $agendamentos,
-            'contagem'     => Agendamento::contagemPorCategoria($agendamentos),
-            'navAtivo'     => 'agendamentos',
+            'agendamentos'       => $agendamentos,
+            'categoriaSelecionada' => $categoria,
+            'urlPaginaAnterior'  => $urlPaginaAnterior,
+            'urlProximaPagina'   => $urlProximaPagina,
+            'navAtivo'           => 'agendamentos',
+        ]);
+    }
+
+    private function responderPaginacaoInvalida(): void
+    {
+        http_response_code(400);
+        echo 'Parâmetros de filtro ou paginação inválidos.';
+    }
+
+    /**
+     * @param array{data: string, hora: string} $cursor
+     */
+    private function urlPaginacao(string $categoria, array $cursor, string $direcao): string
+    {
+        return '/agendamentos?' . http_build_query([
+            'categoria'   => $categoria,
+            'cursor_data' => $cursor['data'],
+            'cursor_hora' => $cursor['hora'],
+            'direcao'     => $direcao,
         ]);
     }
 

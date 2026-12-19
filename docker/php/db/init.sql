@@ -98,7 +98,7 @@ CREATE TABLE login_tentativas (
 CREATE INDEX idx_proprietarios_nome ON proprietarios (nome);
 CREATE INDEX idx_cachorros_nome ON cachorros (nome);
 CREATE INDEX idx_cachorros_proprietario_id ON cachorros (proprietario_id);
-CREATE INDEX idx_agendamentos_status_data ON agendamentos (status, data);
+CREATE INDEX idx_agendamentos_status_data_hora ON agendamentos (status, data, hora);
 CREATE INDEX idx_agendamentos_cachorro_id_status ON agendamentos (cachorro_id, status);
 CREATE INDEX idx_agendamentos_servico_id ON agendamentos (servico_id);
 

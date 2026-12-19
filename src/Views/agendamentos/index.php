@@ -3,13 +3,14 @@
 /**
  * Lista de agendamentos com seletor de categoria.
  * Variáveis:
- *   $agendamentos (com data, hora, status, cachorro_nome...),
- *   $contagem     (itens por categoria, com a chave 'todos')
+ *   $agendamentos (uma página com data, hora, status, cachorro_nome...),
+ *   $categoriaSelecionada, $urlPaginaAnterior, $urlProximaPagina
  */
 $agendamentos = $agendamentos ?? [];
-$contagem     = $contagem ?? [];
-
-$totalAgendamentos = count($agendamentos);
+$categoriaSelecionada ??= 'todos';
+$urlPaginaAnterior ??= null;
+$urlProximaPagina ??= null;
+$itensNestaPagina = count($agendamentos);
 
 // "Todos" + as categorias do model (chave => rótulo/ícone)
 $categorias = ['todos' => ['rotulo' => 'Todos', 'icone' => 'layout-grid']] + \Agendamento::CATEGORIAS;
@@ -25,9 +26,9 @@ $categorias = ['todos' => ['rotulo' => 'Todos', 'icone' => 'layout-grid']] + \Ag
                     type="text"
                     class="clientes-search-input"
                     id="agendamentosContagem"
-                    value="<?= $totalAgendamentos ?> agendamento<?= $totalAgendamentos === 1 ? '' : 's' ?>"
+                    value="<?= $itensNestaPagina ?> agendamento<?= $itensNestaPagina === 1 ? '' : 's' ?> nesta página"
                     readonly
-                    aria-label="Quantidade de agendamentos"
+                    aria-label="Agendamentos exibidos nesta página"
                 >
             </div>
         </div>
@@ -38,26 +39,25 @@ $categorias = ['todos' => ['rotulo' => 'Todos', 'icone' => 'layout-grid']] + \Ag
         </a>
     </div>
 
+    <div class="agendamentos-filtros" role="group" aria-label="Filtrar agendamentos por categoria">
+        <?php foreach ($categorias as $chave => $categoria): ?>
+            <a
+                href="/agendamentos?<?= http_build_query(['categoria' => $chave]) ?>"
+                class="agendamentos-filtro<?= $categoriaSelecionada === $chave ? ' is-ativo' : '' ?>"
+                <?= $categoriaSelecionada === $chave ? 'aria-current="page"' : '' ?>>
+                <i data-lucide="<?= \Core\e($categoria['icone']) ?>" aria-hidden="true"></i>
+                <span class="agendamentos-filtro__rotulo"><?= \Core\e($categoria['rotulo']) ?></span>
+            </a>
+        <?php endforeach; ?>
+    </div>
+
     <?php if (empty($agendamentos)): ?>
         <div class="clientes-empty">
-            <p>Nenhum horário marcado.</p>
+            <p><?= $categoriaSelecionada === 'todos'
+                    ? 'Nenhum horário marcado.'
+                    : 'Nenhum agendamento encontrado nesta categoria.' ?></p>
         </div>
     <?php else: ?>
-        <div class="agendamentos-filtros" role="group" aria-label="Filtrar agendamentos por categoria">
-            <?php foreach ($categorias as $chave => $categoria): ?>
-                <?php $quantidade = (int) ($contagem[$chave] ?? 0); ?>
-                <button
-                    type="button"
-                    class="agendamentos-filtro<?= $chave === 'todos' ? ' is-ativo' : '' ?><?= $quantidade === 0 && $chave !== 'todos' ? ' is-vazio' : '' ?>"
-                    data-agendamento-filtro="<?= \Core\e($chave) ?>"
-                    aria-pressed="<?= $chave === 'todos' ? 'true' : 'false' ?>">
-                    <i data-lucide="<?= \Core\e($categoria['icone']) ?>" aria-hidden="true"></i>
-                    <span class="agendamentos-filtro__rotulo"><?= \Core\e($categoria['rotulo']) ?></span>
-                    <span class="agendamentos-filtro__contagem"><?= $quantidade ?></span>
-                </button>
-            <?php endforeach; ?>
-        </div>
-
         <div class="agendamentos-grid">
             <?php foreach ($agendamentos as $a): ?>
                 <?php
@@ -89,8 +89,6 @@ $categorias = ['todos' => ['rotulo' => 'Todos', 'icone' => 'layout-grid']] + \Ag
                 ?>
                 <article
                     class="agendamento-card"
-                    data-agendamento-card
-                    data-agendamento-categoria="<?= \Core\e($categoria) ?>"
                     data-agendamento-status="<?= \Core\e($status) ?>"
                 >
                     <div class="agendamento-card__header">
@@ -196,9 +194,17 @@ $categorias = ['todos' => ['rotulo' => 'Todos', 'icone' => 'layout-grid']] + \Ag
                 </article>
             <?php endforeach; ?>
         </div>
-        <div class="clientes-empty agendamentos-empty-filter hidden" id="agendamentosEmptyFilter">
-            <p>Nenhum agendamento encontrado neste filtro.</p>
-        </div>
+    <?php endif; ?>
+
+    <?php if ($urlPaginaAnterior !== null || $urlProximaPagina !== null): ?>
+        <nav class="agendamentos-paginacao" aria-label="Navegação entre páginas de agendamentos">
+            <?php if ($urlPaginaAnterior !== null): ?>
+                <a class="agendamentos-filtro" href="<?= \Core\e($urlPaginaAnterior) ?>">Página anterior</a>
+            <?php endif; ?>
+            <?php if ($urlProximaPagina !== null): ?>
+                <a class="agendamentos-filtro" href="<?= \Core\e($urlProximaPagina) ?>">Próxima página</a>
+            <?php endif; ?>
+        </nav>
     <?php endif; ?>
 </div>
 
@@ -261,8 +267,6 @@ $categorias = ['todos' => ['rotulo' => 'Todos', 'icone' => 'layout-grid']] + \Ag
         </div>
     </div>
 </div>
-
-<script src="/assets/js/agendamentos-filtro.js"></script>
 
 <script nonce="<?= \Core\Csp::nonce() ?>">
     document.addEventListener('DOMContentLoaded', function () {
