@@ -74,7 +74,6 @@ $categorias = ['todos' => ['rotulo' => 'Todos', 'icone' => 'layout-grid']] + \Ag
                 $statusClass = $statusInfo['class'];
                 $statusIcon = \Agendamento::icone($status);
                 $statusLabel = \Agendamento::rotulo($status);
-                $categoria = \Agendamento::categoriaDe($a);
 
                 $servicoNome = strtolower((string) ($a['servico_nome'] ?? ''));
                 $servicoClass = 'agendamento-card__icon--default';

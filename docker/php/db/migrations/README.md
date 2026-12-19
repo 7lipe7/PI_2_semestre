@@ -10,6 +10,7 @@ Arquivos numerados para atualizar bancos que **já existem**. O `init.sql` (past
 | `004_indices_busca.sql` | Cria os índices de busca por nome e de filtro por status/data nas listagens |
 | `005_endereco_proprietarios.sql` | Adiciona `endereco` aos proprietários e mantém registros existentes com endereço vazio |
 | `006_remover_trigger_historico.sql` | Remove o trigger legado; o PHP grava o histórico na mesma transação |
+| `007_indice_status_data_hora.sql` | Substitui o índice de status/data pelo índice que também ordena por hora |
 
 ## Regra
 
@@ -30,5 +31,7 @@ tabela a cada tentativa de login.
 
 `006_remover_trigger_historico.sql` é somente para instalações MySQL existentes.
 Não rode esse arquivo no TiDB: o TiDB não oferece suporte a triggers.
+`007_indice_status_data_hora.sql` pode ser aplicado ao TiDB depois das migrations
+anteriores aplicáveis.
 
 Nunca use `docker compose down -v` para "consertar" o banco: o `-v` apaga o volume `db_data` com todos os dados. Em caso de dúvida, rode os arquivos na ordem numérica.
