@@ -234,5 +234,78 @@ function getConnection(): PDO
         ], JSON_UNESCAPED_UNICODE));
     }
 
+    // Autocura do esquema: bancos provisionados antes da coluna
+    // agendamentos.usuario_id (commit feat(banco): usuarios/vinculo) quebram o
+    // dashboard com "Unknown column 'a.usuario_id'". Garante a coluna (e a FK)
+    // de forma idempotente antes de qualquer consulta.
+    ensureEsquema($pdo);
+
     return $pdo;
+}
+
+/**
+ * Garante que o esquema esteja atualizado antes de qualquer consulta.
+ *
+ * Adiciona a coluna `agendamentos.usuario_id` (e sua FK) quando o banco ja
+ * existia antes dela, e backfills registros orfaos para a unica conta, se houver.
+ * Executa no maximo uma vez por processo PHP (estatico).
+ *
+ * @param PDO $pdo
+ */
+function ensureEsquema(PDO $pdo): void
+{
+    static $feito = false;
+    if ($feito) {
+        return;
+    }
+    $feito = true;
+
+    // A tabela usuarios e prerequisito da FK de agendamentos.usuario_id.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS usuarios (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        nome VARCHAR(120) NOT NULL,
+        login VARCHAR(60) NOT NULL UNIQUE,
+        senha_hash VARCHAR(255) NOT NULL,
+        criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    // Se a tabela agendamentos ja existe mas falta a coluna usuario_id, adiciona-la.
+    $temTabela = (int) $pdo->query(
+        "SELECT COUNT(*) FROM information_schema.TABLES
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'agendamentos'"
+    )->fetchColumn();
+
+    if ($temTabela === 1) {
+        $temColuna = (int) $pdo->query(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'agendamentos' AND COLUMN_NAME = 'usuario_id'"
+        )->fetchColumn();
+
+        if ($temColuna === 0) {
+            $pdo->exec("ALTER TABLE agendamentos
+                ADD COLUMN usuario_id INT UNSIGNED NULL AFTER id");
+        }
+
+        // FK quando ainda nao existe.
+        $temFk = (int) $pdo->query(
+            "SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'agendamentos'
+               AND CONSTRAINT_NAME = 'fk_agendamento_usuario'"
+        )->fetchColumn();
+
+        if ($temFk === 0) {
+            $pdo->exec("ALTER TABLE agendamentos
+                ADD CONSTRAINT fk_agendamento_usuario
+                FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+                ON DELETE SET NULL");
+        }
+
+        // Backfill: agendamentos orfaos herdam a unica conta, se houver.
+        $totalUsuarios = (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn();
+        if ($totalUsuarios === 1) {
+            $pdo->exec("UPDATE agendamentos
+                SET usuario_id = (SELECT MIN(id) FROM usuarios)
+                WHERE usuario_id IS NULL");
+        }
+    }
 }
