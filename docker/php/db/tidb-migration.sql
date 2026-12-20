@@ -7,6 +7,14 @@
 SET NAMES utf8mb4;
 
 -- TABELAS
+CREATE TABLE IF NOT EXISTS usuarios (
+    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nome       VARCHAR(120) NOT NULL,
+    login      VARCHAR(60) NOT NULL UNIQUE,
+    senha_hash VARCHAR(255) NOT NULL,
+    criado_em  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS proprietarios (
     id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nome          VARCHAR(120) NOT NULL,
@@ -44,6 +52,7 @@ CREATE TABLE IF NOT EXISTS cachorros (
 
 CREATE TABLE IF NOT EXISTS agendamentos (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id  INT UNSIGNED NULL,
     cachorro_id INT UNSIGNED NOT NULL,
     servico_id  INT UNSIGNED NOT NULL,
     data        DATE NOT NULL,
@@ -58,6 +67,9 @@ CREATE TABLE IF NOT EXISTS agendamentos (
     CONSTRAINT fk_agendamento_servico
         FOREIGN KEY (servico_id) REFERENCES servicos (id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_agendamento_usuario
+        FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
+        ON DELETE SET NULL,
     CONSTRAINT uq_agenda_horario UNIQUE (data, hora)
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -78,14 +90,6 @@ CREATE TABLE IF NOT EXISTS login_tentativas (
     ip          VARCHAR(45) NOT NULL,
     criado_em   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_login_tentativas_login_ip (login, ip, criado_em)
-) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS usuarios (
-    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    nome       VARCHAR(120) NOT NULL,
-    login      VARCHAR(60) NOT NULL UNIQUE,
-    senha_hash VARCHAR(255) NOT NULL,
-    criado_em  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- INDICES DE BUSCA / LISTAGEM

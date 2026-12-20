@@ -11,6 +11,7 @@ Arquivos numerados para atualizar bancos que **já existem**. O `init.sql` (past
 | `005_endereco_proprietarios.sql` | Adiciona `endereco` aos proprietários e mantém registros existentes com endereço vazio |
 | `006_remover_trigger_historico.sql` | Remove o trigger legado; o PHP grava o histórico na mesma transação |
 | `007_indice_status_data_hora.sql` | Adiciona o índice composto usado pelo filtro e cursor da listagem |
+| `008_agendamentos_usuario.sql` | Vincula cada agendamento à conta que o criou e limita seu acesso |
 
 ## Regra
 
@@ -28,6 +29,12 @@ docker compose exec -T db sh -c 'exec mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$M
 Rode **na ordem numérica** — por exemplo, sem a `003` o login quebra com
 `Table 'petshop.login_tentativas' doesn't exist`, porque o PHP consulta essa
 tabela a cada tentativa de login.
+
+A migration `008` atribui agendamentos antigos automaticamente somente quando
+há exatamente uma conta. Se houver várias contas, revise e atribua os registros
+sem `usuario_id` manualmente antes de permitir que as contas os gerenciem. O
+`src/init_db.php` já cria essa coluna; não aplique a migration `008` em um banco
+que já tenha `agendamentos.usuario_id`.
 
 `006_remover_trigger_historico.sql` é somente para instalações MySQL existentes.
 Não rode esse arquivo no TiDB: o TiDB não oferece suporte a triggers.

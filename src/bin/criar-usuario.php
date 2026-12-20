@@ -69,6 +69,9 @@ $stmt->execute([':login' => $login]);
 $id = $stmt->fetchColumn();
 
 if ($id === false) {
+    $stmt = $pdo->query('SELECT COUNT(*) FROM usuarios');
+    $primeiraConta = (int) $stmt->fetchColumn() === 0;
+
     $stmt = $pdo->prepare(
         'INSERT INTO usuarios (nome, login, senha_hash)
          VALUES (:nome, :login, :hash)'
@@ -77,6 +80,15 @@ if ($id === false) {
 
     $id   = (int) $pdo->lastInsertId();
     $acao = 'criado';
+
+    if ($primeiraConta) {
+        $stmt = $pdo->prepare(
+            'UPDATE agendamentos
+             SET usuario_id = :usuario_id
+             WHERE usuario_id IS NULL'
+        );
+        $stmt->execute([':usuario_id' => $id]);
+    }
 } else {
     $id = (int) $id;
 

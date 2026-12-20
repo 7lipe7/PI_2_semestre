@@ -11,6 +11,14 @@ require_once __DIR__ . '/config/database.php';
 
 $c = getConnection();
 
+$c->exec("CREATE TABLE IF NOT EXISTS usuarios (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(120) NOT NULL,
+    login VARCHAR(60) NOT NULL UNIQUE,
+    senha_hash VARCHAR(255) NOT NULL,
+    criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
 // O banco selecionado na DATABASE_URL deve existir no TiDB Cloud.
 $c->exec("CREATE TABLE IF NOT EXISTS servicos (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -134,14 +142,6 @@ INNER JOIN agendamentos a ON h.agendamento_id = a.id
 INNER JOIN cachorros c ON a.cachorro_id = c.id
 INNER JOIN proprietarios p ON c.proprietario_id = p.id
 INNER JOIN servicos s ON a.servico_id = s.id");
-
-$c->exec("CREATE TABLE IF NOT EXISTS usuarios (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(120) NOT NULL,
-    login VARCHAR(60) NOT NULL UNIQUE,
-    senha_hash VARCHAR(255) NOT NULL,
-    criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
 $c->exec("CREATE TABLE IF NOT EXISTS login_tentativas (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

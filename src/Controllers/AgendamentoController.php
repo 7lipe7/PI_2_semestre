@@ -66,7 +66,12 @@ class AgendamentoController extends Controller
         };
 
         $inicioConsulta = hrtime(true);
-        $agendamentos = Agendamento::pagina($status, $cursor, $direcao === 'anterior');
+        $agendamentos = Agendamento::pagina(
+            $status,
+            $this->usuarioIdAtual(),
+            $cursor,
+            $direcao === 'anterior'
+        );
         $tempoConsulta = (hrtime(true) - $inicioConsulta) / 1_000_000;
 
         header('Server-Timing: agendamentos;dur=' . number_format($tempoConsulta, 2, '.', ''));
@@ -137,7 +142,7 @@ class AgendamentoController extends Controller
     public function historico(array $params = []): void
     {
         $this->render('agendamentos/historico', [
-            'historico' => Agendamento::historico(),
+            'historico' => Agendamento::historico($this->usuarioIdAtual()),
             'navAtivo'  => 'agendamentos',
         ]);
     }
@@ -179,6 +184,7 @@ class AgendamentoController extends Controller
                 $servicoId,
                 $data,
                 $hora,
+                $this->usuarioIdAtual(),
                 $observacoes !== '' ? $observacoes : null
             );
 
@@ -197,7 +203,7 @@ class AgendamentoController extends Controller
 
     public function edit(array $params): void
     {
-        $agendamento = Agendamento::find((int) $params['id']);
+        $agendamento = Agendamento::find((int) $params['id'], $this->usuarioIdAtual());
 
         if ($agendamento === null) {
             http_response_code(404);
@@ -228,14 +234,12 @@ class AgendamentoController extends Controller
             return;
         }
 
-        if (Agendamento::find($id) === null) {
-            $this->responderStatus(404, ['erro' => 'Agendamento não encontrado.'], $destino);
-
-            return;
-        }
-
         try {
-            Agendamento::updateStatus($id, $status);
+            if (!Agendamento::updateStatus($id, $this->usuarioIdAtual(), $status)) {
+                $this->responderStatus(404, ['erro' => 'Agendamento não encontrado.'], $destino);
+
+                return;
+            }
         } catch (PDOException $e) {
             error_log('Falha ao mudar o status do agendamento #' . $id . ': ' . $e->getMessage());
 
@@ -316,21 +320,24 @@ class AgendamentoController extends Controller
     {
         $id = (int) $params['id'];
 
-        $agendamento = Agendamento::find($id);
+        $usuarioId = $this->usuarioIdAtual();
+        $agendamento = Agendamento::find($id, $usuarioId);
         if ($agendamento === null) {
             http_response_code(404);
             echo 'Agendamento não encontrado.';
             return;
         }
-        $this->exigirPropriedade($agendamento['usuario_id'] ?? null);
-
         try {
-            Agendamento::delete($id);
+            if (!Agendamento::delete($id, $usuarioId)) {
+                http_response_code(404);
+                echo 'Agendamento não encontrado.';
+                return;
+            }
         } catch (PDOException $e) {
             error_log('Falha ao excluir agendamento #' . $id . ': ' . $e->getMessage());
 
             $this->renderFormulario(
-                Agendamento::find($id) ?? [],
+                Agendamento::find($id, $usuarioId) ?? [],
                 'Não foi possível excluir este agendamento. Tente novamente.'
             );
 
@@ -344,14 +351,13 @@ class AgendamentoController extends Controller
     {
         $id          = (int) $params['id'];
 
-        $agendamento = Agendamento::find($id);
+        $usuarioId = $this->usuarioIdAtual();
+        $agendamento = Agendamento::find($id, $usuarioId);
         if ($agendamento === null) {
             http_response_code(404);
             echo 'Agendamento não encontrado.';
             return;
         }
-        $this->exigirPropriedade($agendamento['usuario_id'] ?? null);
-
         $cachorroId  = (int) ($_POST['cachorro_id'] ?? 0);
         $servicoId   = (int) ($_POST['servico_id'] ?? 0);
         $data        = trim((string) ($_POST['data'] ?? ''));
@@ -385,15 +391,20 @@ class AgendamentoController extends Controller
         }
 
         try {
-            Agendamento::update(
+            if (!Agendamento::update(
                 $id,
+                $usuarioId,
                 $cachorroId,
                 $servicoId,
                 $data,
                 $hora,
                 $observacoes !== '' ? $observacoes : null,
                 $status
-            );
+            )) {
+                http_response_code(404);
+                echo 'Agendamento não encontrado.';
+                return;
+            }
 
             Session::setFlash('Agendamento atualizado com sucesso.');
             $this->redirect('/agendamentos');
@@ -518,5 +529,10 @@ class AgendamentoController extends Controller
         }
 
         return $servicos;
+    }
+
+    private function usuarioIdAtual(): int
+    {
+        return (int) (Session::get('usuario_id') ?? 0);
     }
 }

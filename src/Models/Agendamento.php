@@ -106,16 +106,25 @@ class Agendamento
     /**
      * Atualiza apenas o status (ação rápida do card).
      */
-    public static function updateStatus(int $id, string $status): void
+    public static function updateStatus(int $id, int $usuarioId, string $status): bool
     {
-        self::atualizarComHistorico($id, $status, static function (PDO $pdo) use ($id, $status): void {
-            $stmt = $pdo->prepare(
-                'UPDATE agendamentos
-                 SET status = :status
-                 WHERE id = :id'
-            );
-            $stmt->execute([':id' => $id, ':status' => $status]);
-        });
+        return self::atualizarComHistorico(
+            $id,
+            $usuarioId,
+            $status,
+            static function (PDO $pdo) use ($id, $usuarioId, $status): void {
+                $stmt = $pdo->prepare(
+                    'UPDATE agendamentos
+                     SET status = :status
+                     WHERE id = :id AND usuario_id = :usuario_id'
+                );
+                $stmt->execute([
+                    ':id' => $id,
+                    ':usuario_id' => $usuarioId,
+                    ':status' => $status,
+                ]);
+            }
+        );
     }
 
     /**
@@ -143,10 +152,14 @@ class Agendamento
      *
      * @param array{data: string, hora: string}|null $cursor
      */
-    public static function pagina(?string $status, ?array $cursor = null, bool $anteriores = false): array
-    {
-        $condicoes = [];
-        $parametros = [];
+    public static function pagina(
+        ?string $status,
+        int $usuarioId,
+        ?array $cursor = null,
+        bool $anteriores = false
+    ): array {
+        $condicoes = ['a.usuario_id = :usuario_id'];
+        $parametros = [':usuario_id' => $usuarioId];
 
         if ($status !== null) {
             $condicoes[] = 'a.status = :status';
@@ -194,7 +207,7 @@ class Agendamento
         return $stmt->fetchAll();
     }
 
-    public static function find(int $id): ?array
+    public static function find(int $id, int $usuarioId): ?array
     {
         $stmt = getConnection()->prepare(
             'SELECT
@@ -209,12 +222,13 @@ class Agendamento
                 ON p.id = c.proprietario_id
             INNER JOIN servicos s
                 ON s.id = a.servico_id
-            WHERE a.id = :id
+            WHERE a.id = :id AND a.usuario_id = :usuario_id
             LIMIT 1;'
         );
 
         $stmt->execute([
-            ':id' => $id
+            ':id' => $id,
+            ':usuario_id' => $usuarioId,
         ]);
 
         $agendamento = $stmt->fetch();
@@ -226,7 +240,7 @@ class Agendamento
      * Agenda de um dia específico (usado pelo dashboard da home).
      * Mesmos joins do all(), mas filtrando pela data.
      */
-    public static function byData(string $data): array
+    public static function byData(string $data, int $usuarioId): array
     {
         $stmt = getConnection()->prepare(
             'SELECT
@@ -243,12 +257,13 @@ class Agendamento
                 ON p.id = c.proprietario_id
             INNER JOIN servicos s
                 ON s.id = a.servico_id
-            WHERE a.data = :data
+            WHERE a.data = :data AND a.usuario_id = :usuario_id
             ORDER BY a.hora'
         );
 
         $stmt->execute([
-            ':data' => $data
+            ':data' => $data,
+            ':usuario_id' => $usuarioId,
         ]);
 
         return $stmt->fetchAll();
@@ -265,19 +280,21 @@ class Agendamento
         int $servicoId,
         string $data,
         string $hora,
+        int $usuarioId,
         ?string $observacoes = null,
         string $status = 'agendado'
     ): int {
         $stmt = getConnection()->prepare(
                 'INSERT INTO agendamentos
-                     (cachorro_id, servico_id, data, hora, status, observacoes)
+                     (cachorro_id, servico_id, usuario_id, data, hora, status, observacoes)
                  VALUES
-                     (:cachorro_id, :servico_id, :data, :hora, :status, :observacoes)'
+                     (:cachorro_id, :servico_id, :usuario_id, :data, :hora, :status, :observacoes)'
         );
 
         $stmt->execute([
             ':cachorro_id' => $cachorroId,
             ':servico_id'  => $servicoId,
+            ':usuario_id'  => $usuarioId,
             ':data'        => $data,
             ':hora'        => $hora,
             ':status'      => $status,
@@ -292,15 +309,17 @@ class Agendamento
      */
     public static function update(
         int $id,
+        int $usuarioId,
         int $cachorroId,
         int $servicoId,
         string $data,
         string $hora,
         ?string $observacoes,
         string $status
-    ): void {
-        self::atualizarComHistorico($id, $status, static function (PDO $pdo) use (
+    ): bool {
+        return self::atualizarComHistorico($id, $usuarioId, $status, static function (PDO $pdo) use (
             $id,
+            $usuarioId,
             $cachorroId,
             $servicoId,
             $data,
@@ -316,11 +335,12 @@ class Agendamento
                      hora         = :hora,
                      status      = :status,
                      observacoes = :observacoes
-                 WHERE id = :id'
+                 WHERE id = :id AND usuario_id = :usuario_id'
             );
 
             $stmt->execute([
                 ':id'          => $id,
+                ':usuario_id'  => $usuarioId,
                 ':cachorro_id' => $cachorroId,
                 ':servico_id'  => $servicoId,
                 ':data'        => $data,
@@ -331,19 +351,32 @@ class Agendamento
         });
     }
 
-    private static function atualizarComHistorico(int $id, string $status, callable $atualizar): void
-    {
+    private static function atualizarComHistorico(
+        int $id,
+        int $usuarioId,
+        string $status,
+        callable $atualizar
+    ): bool {
         $pdo = getConnection();
         $pdo->beginTransaction();
 
         try {
-            $stmt = $pdo->prepare('SELECT status FROM agendamentos WHERE id = :id FOR UPDATE');
-            $stmt->execute([':id' => $id]);
+            $stmt = $pdo->prepare(
+                'SELECT status FROM agendamentos
+                 WHERE id = :id AND usuario_id = :usuario_id
+                 FOR UPDATE'
+            );
+            $stmt->execute([':id' => $id, ':usuario_id' => $usuarioId]);
             $statusAnterior = $stmt->fetchColumn();
+
+            if ($statusAnterior === false) {
+                $pdo->rollBack();
+                return false;
+            }
 
             $atualizar($pdo);
 
-            if ($statusAnterior !== false && $statusAnterior !== $status) {
+            if ($statusAnterior !== $status) {
                 $stmt = $pdo->prepare(
                     'INSERT INTO historico_agendamentos
                      (agendamento_id, status_anterior, status_novo)
@@ -357,6 +390,7 @@ class Agendamento
             }
 
             $pdo->commit();
+            return true;
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -366,25 +400,32 @@ class Agendamento
     }
 
     // uso da view vw_historico_agendamentos, que traz os dados de cachorro, proprietário e serviço
-    public static function historico(): array
-{
-    return getConnection()
-        ->query(
-            'SELECT *
-             FROM vw_historico_agendamentos
-             ORDER BY alterado_em DESC'
-        )
-        ->fetchAll();
-}
-    public static function delete(int $id): void
+    public static function historico(int $usuarioId): array
+    {
+        $stmt = getConnection()->prepare(
+            'SELECT h.*
+             FROM vw_historico_agendamentos h
+             INNER JOIN agendamentos a ON a.id = h.agendamento_id
+             WHERE a.usuario_id = :usuario_id
+             ORDER BY h.alterado_em DESC'
+        );
+        $stmt->execute([':usuario_id' => $usuarioId]);
+
+        return $stmt->fetchAll();
+    }
+
+    public static function delete(int $id, int $usuarioId): bool
     {
         $stmt = getConnection()->prepare(
             'DELETE FROM agendamentos
-             WHERE id = :id'
+             WHERE id = :id AND usuario_id = :usuario_id'
         );
 
         $stmt->execute([
-            ':id' => $id
+            ':id' => $id,
+            ':usuario_id' => $usuarioId,
         ]);
+
+        return $stmt->rowCount() > 0;
     }
 }

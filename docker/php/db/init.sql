@@ -2,6 +2,14 @@
 -- (sem isso, "João" é salvo como "JoÃ£o" — double encoding)
 SET NAMES utf8mb4;
 
+CREATE TABLE usuarios (
+    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nome       VARCHAR(120) NOT NULL,
+    login      VARCHAR(60)  NOT NULL UNIQUE,
+    senha_hash VARCHAR(255) NOT NULL,
+    criado_em  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE proprietarios (
     id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nome          VARCHAR(120) NOT NULL,
@@ -33,6 +41,7 @@ CREATE TABLE cachorros (
 
 CREATE TABLE agendamentos (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id  INT UNSIGNED NULL,
     cachorro_id INT UNSIGNED NOT NULL,
     servico_id  INT UNSIGNED NOT NULL,
     data        DATE NOT NULL,
@@ -45,6 +54,10 @@ CREATE TABLE agendamentos (
     CONSTRAINT fk_agendamento_cachorro
         FOREIGN KEY (cachorro_id) REFERENCES cachorros (id)
         ON DELETE CASCADE ON UPDATE CASCADE,
+
+    CONSTRAINT fk_agendamento_usuario
+        FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
+        ON DELETE SET NULL,
 
     CONSTRAINT uq_agenda_horario UNIQUE (data, hora)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -68,17 +81,6 @@ INSERT IGNORE INTO servicos (id, nome, descricao, preco) VALUES
     (1, 'Banho',         'Banho completo com hidratação', 40.00),
     (2, 'Tosa',          'Tosa higiênica ou da raça', 60.00),
     (3, 'Banho e Tosa',  'Banho + tosa completa', 100.00);
-
--- caso login de usuario futuro
-
-CREATE TABLE usuarios (
-    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    nome       VARCHAR(120) NOT NULL,
-    login      VARCHAR(60)  NOT NULL UNIQUE,
-    senha_hash VARCHAR(255) NOT NULL,
-    criado_em  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 
 -- Registro das tentativas de login para bloquear força bruta.
 -- Fica no banco (e não na sessão) porque o atacante descarta cookies à

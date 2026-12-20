@@ -305,6 +305,7 @@ docker/php/db/migrations/005_minha_mudanca.sql
 | `004_indices_busca.sql` | Cria os índices de busca por nome e de filtro por status/data nas listagens |
 | `005_endereco_proprietarios.sql` | Adiciona `endereco` aos proprietários e mantém registros existentes com endereço vazio |
 | `007_indice_status_data_hora.sql` | Adiciona o índice composto usado pelo filtro e cursor da listagem |
+| `008_agendamentos_usuario.sql` | Vincula cada agendamento à conta que o criou e limita seu acesso |
 
 Aplicar manualmente em um banco que já existe — **sempre na ordem numérica**:
 
@@ -316,6 +317,10 @@ done
 
 > Sem a `003` o login quebra com `Table 'petshop.login_tentativas' doesn't exist`,
 > porque o PHP consulta essa tabela a cada tentativa.
+>
+> A `008` atribui agendamentos antigos automaticamente quando existe apenas uma conta.
+> Com várias contas, confirme a quem pertencem os registros sem `usuario_id` e atribua-os
+> manualmente; eles permanecem inacessíveis até essa decisão.
 >
 > ⚠️ Não use `docker compose down -v` para "consertar" o banco: o `-v` apaga o volume `db_data` e todos os dados. Migrations são o caminho seguro.
 

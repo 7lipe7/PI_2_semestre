@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Controllers;
 
 use Core\Controller;
+use Core\Session;
 use Agendamento;
 
 class HomeController extends Controller
@@ -18,7 +19,7 @@ class HomeController extends Controller
         $data = $this->dataSelecionada(is_string($dataInformada) ? $dataInformada : null) ?? $hoje;
 
         $inicioConsulta = hrtime(true);
-        $agendamentos = Agendamento::byData($data);
+        $agendamentos = Agendamento::byData($data, (int) (Session::get('usuario_id') ?? 0));
         $tempoConsulta = (hrtime(true) - $inicioConsulta) / 1_000_000;
 
         header('Server-Timing: agenda;dur=' . number_format($tempoConsulta, 2, '.', ''));
