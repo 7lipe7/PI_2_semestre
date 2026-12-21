@@ -184,4 +184,11 @@ if (\in_array($metodo, ['POST', 'PUT', 'DELETE'], true)) {
     @file_put_contents($arquivoLimite, json_encode($registros));
 }
 
+// A autenticação e o CSRF já foram verificados; libere o lock antes das
+// consultas/renderização. A rota de login mantém a sessão aberta para criar
+// e atualizar o token e os dados da tentativa de autenticação.
+if (!in_array($path, $rotasLivres, true)) {
+    \Core\Session::close();
+}
+
 $router->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']);
