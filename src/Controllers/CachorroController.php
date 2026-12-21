@@ -15,11 +15,24 @@ class CachorroController extends Controller
     public function index(array $params = []): void
     {
         $busca = trim((string) ($_GET['busca'] ?? ''));
+        $pagina = $this->paginaAtual();
+        $pets = Cachorro::all(
+            $busca,
+            ($pagina - 1) * Cachorro::ITENS_POR_PAGINA,
+            Cachorro::ITENS_POR_PAGINA + 1
+        );
+        $temProximaPagina = count($pets) > Cachorro::ITENS_POR_PAGINA;
+        if ($temProximaPagina) {
+            array_pop($pets);
+        }
 
         $this->render('pets/index', [
-            'pets'          => Cachorro::all($busca),
+            'pets'          => $pets,
             'proprietarios' => Proprietario::all(),
             'busca'         => $busca,
+            'pagina'        => $pagina,
+            'temPaginaAnterior' => $pagina > 1,
+            'temProximaPagina' => $temProximaPagina,
             'navAtivo'      => 'pets',
         ]);
     }

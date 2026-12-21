@@ -10,6 +10,13 @@ function e(mixed $value): string
 
 abstract class Controller
 {
+    protected function paginaAtual(): int
+    {
+        $pagina = filter_var($_GET['pagina'] ?? 1, FILTER_VALIDATE_INT);
+
+        return is_int($pagina) && $pagina > 0 ? min($pagina, 10000) : 1;
+    }
+
     protected function requirePostCsrf(): void
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {

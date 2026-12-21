@@ -4,6 +4,7 @@
 $busca = trim((string) ($busca ?? ''));
 $totalPets = count($pets ?? []);
 $labelPets = $totalPets === 1 ? 'pet' : 'pets';
+$paginaAtual = (int) ($pagina ?? 1);
 $proprietarios = $proprietarios ?? [];
 $petEdit = $petEdit ?? null;
 $petEditAberto = !empty($petEditAberto);
@@ -29,7 +30,7 @@ $petEditAberto = !empty($petEditAberto);
                 <i data-lucide="dog"></i>
             </span>
             <span><?= $totalPets ?></span>
-            <span><?= $labelPets ?></span>
+            <span><?= $labelPets ?> nesta página</span>
         </div>
     </div>
 
@@ -129,6 +130,29 @@ $petEditAberto = !empty($petEditAberto);
         <div class="clientes-empty clientes-empty--filter hidden" id="petsEmptyFilter">
             <p>Nenhum pet encontrado para essa busca.</p>
         </div>
+    <?php endif; ?>
+    <?php if (!empty($temPaginaAnterior) || !empty($temProximaPagina)): ?>
+        <nav class="mt-4" aria-label="Paginação de pets">
+            <ul class="pagination justify-content-center">
+                <?php if (!empty($temPaginaAnterior)): ?>
+                    <?php $paramsPagina = ['pagina' => $paginaAtual - 1]; ?>
+                    <?php if ($busca !== ''): $paramsPagina['busca'] = $busca; endif; ?>
+                    <li class="page-item">
+                        <a class="page-link" href="/pets?<?= \Core\e(http_build_query($paramsPagina)) ?>">Anterior</a>
+                    </li>
+                <?php endif; ?>
+                <li class="page-item disabled" aria-current="page">
+                    <span class="page-link">Página <?= $paginaAtual ?></span>
+                </li>
+                <?php if (!empty($temProximaPagina)): ?>
+                    <?php $paramsPagina = ['pagina' => $paginaAtual + 1]; ?>
+                    <?php if ($busca !== ''): $paramsPagina['busca'] = $busca; endif; ?>
+                    <li class="page-item">
+                        <a class="page-link" href="/pets?<?= \Core\e(http_build_query($paramsPagina)) ?>">Próxima</a>
+                    </li>
+                <?php endif; ?>
+            </ul>
+        </nav>
     <?php endif; ?>
 </div>
 

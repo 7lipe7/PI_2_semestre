@@ -141,9 +141,22 @@ class AgendamentoController extends Controller
 
     public function historico(array $params = []): void
     {
+        $pagina = $this->paginaAtual();
+        $historico = Agendamento::historico(
+            $this->usuarioIdAtual(),
+            ($pagina - 1) * Agendamento::HISTORICO_POR_PAGINA
+        );
+        $temProximaPagina = count($historico) > Agendamento::HISTORICO_POR_PAGINA;
+        if ($temProximaPagina) {
+            array_pop($historico);
+        }
+
         $this->render('agendamentos/historico', [
-            'historico' => Agendamento::historico($this->usuarioIdAtual()),
-            'navAtivo'  => 'agendamentos',
+            'historico'         => $historico,
+            'pagina'            => $pagina,
+            'temPaginaAnterior' => $pagina > 1,
+            'temProximaPagina'  => $temProximaPagina,
+            'navAtivo'          => 'agendamentos',
         ]);
     }
 

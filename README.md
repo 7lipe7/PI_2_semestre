@@ -154,6 +154,9 @@ docker compose exec php php /var/www/src/bin/criar-usuario.php
 ```
 
 Veja [Autenticação](#autenticação) para o detalhe de cada opção do script.
+Em bancos já existentes, aplique as migrations pendentes em
+`docker/php/db/migrations/` antes de publicar uma versão nova. A aplicação não
+executa verificações nem alterações de schema durante requisições web.
 
 ## Rotas
 

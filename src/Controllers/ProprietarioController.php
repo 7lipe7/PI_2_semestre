@@ -12,11 +12,24 @@ class ProprietarioController extends Controller{
     public function index(array $params = []): void
     {
         $busca = trim((string) ($_GET['busca'] ?? ''));
+        $pagina = $this->paginaAtual();
+        $clientes = Proprietario::allWithVisitas(
+            $busca,
+            ($pagina - 1) * Proprietario::ITENS_POR_PAGINA,
+            Proprietario::ITENS_POR_PAGINA + 1
+        );
+        $temProximaPagina = count($clientes) > Proprietario::ITENS_POR_PAGINA;
+        if ($temProximaPagina) {
+            array_pop($clientes);
+        }
 
         $this->render('proprietarios/index', [
-            'clientes' => Proprietario::allWithVisitas($busca),
-            'busca'    => $busca,
-            'navAtivo' => 'clientes',
+            'clientes'          => $clientes,
+            'busca'             => $busca,
+            'pagina'            => $pagina,
+            'temPaginaAnterior' => $pagina > 1,
+            'temProximaPagina'  => $temProximaPagina,
+            'navAtivo'          => 'clientes',
         ]);
     }
     public function create(array $params = []): void

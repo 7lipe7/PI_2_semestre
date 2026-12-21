@@ -234,32 +234,20 @@ function getConnection(): PDO
         ], JSON_UNESCAPED_UNICODE));
     }
 
-    // Autocura do esquema: bancos provisionados antes da coluna
-    // agendamentos.usuario_id (commit feat(banco): usuarios/vinculo) quebram o
-    // dashboard com "Unknown column 'a.usuario_id'". Garante a coluna (e a FK)
-    // de forma idempotente antes de qualquer consulta.
-    ensureEsquema($pdo);
-
     return $pdo;
 }
 
 /**
- * Garante que o esquema esteja atualizado antes de qualquer consulta.
+ * Atualiza o esquema para instalações existentes.
  *
  * Adiciona a coluna `agendamentos.usuario_id` (e sua FK) quando o banco ja
  * existia antes dela, e backfills registros orfaos para a unica conta, se houver.
- * Executa no maximo uma vez por processo PHP (estatico).
+ * Execute pelo script de inicializacao, nunca no caminho de uma requisicao web.
  *
  * @param PDO $pdo
  */
 function ensureEsquema(PDO $pdo): void
 {
-    static $feito = false;
-    if ($feito) {
-        return;
-    }
-    $feito = true;
-
     // A tabela usuarios e prerequisito da FK de agendamentos.usuario_id.
     $pdo->exec("CREATE TABLE IF NOT EXISTS usuarios (
         id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -308,4 +296,5 @@ function ensureEsquema(PDO $pdo): void
                 WHERE usuario_id IS NULL");
         }
     }
+
 }

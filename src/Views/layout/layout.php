@@ -34,7 +34,7 @@ $notificacaoSucesso = \Core\Session::getFlash();
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
 
     <!-- Bootstrap (SRI: garante que o arquivo do CDN chegou intacto) -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous"
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" fetchpriority="high" crossorigin="anonymous"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB">
 
     <!-- CSS do projeto (?v= força o navegador a buscar a versão nova) -->
@@ -200,11 +200,11 @@ $notificacaoSucesso = \Core\Session::getFlash();
     </main>
 
     <!-- Bootstrap JavaScript (SRI) -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"
+    <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"
         integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"></script>
 
     <!-- Lucide Icons (SRI) -->
-    <script src="https://unpkg.com/lucide@1.48.0/dist/umd/lucide.min.js" crossorigin="anonymous"
+    <script defer src="https://unpkg.com/lucide@1.48.0/dist/umd/lucide.min.js" crossorigin="anonymous"
         integrity="sha384-Hh7C333mXel+qppGoFs4qAOXp7h67eur4XsQVF2bvHAM3MQ4DX4cQI7oRCzb98J4"></script>
     <?php
     $adminJsPath = ($_SERVER['DOCUMENT_ROOT'] ?? '') . '/assets/js/admin.js';

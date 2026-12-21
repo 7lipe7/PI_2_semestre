@@ -1,6 +1,7 @@
 <?php
 
 $historico = $historico ?? [];
+$paginaAtual = (int) ($pagina ?? 1);
 
 $statusLabels = [
     'agendado'  => 'Agendado',
@@ -198,6 +199,26 @@ $statusClasses = [
 
         </div>
 
+    <?php endif; ?>
+
+    <?php if (!empty($temPaginaAnterior) || !empty($temProximaPagina)): ?>
+        <nav class="mt-4" aria-label="Paginação do histórico">
+            <ul class="pagination justify-content-center">
+                <?php if (!empty($temPaginaAnterior)): ?>
+                    <li class="page-item">
+                        <a class="page-link" href="/agendamentos/historico?pagina=<?= $paginaAtual - 1 ?>">Anterior</a>
+                    </li>
+                <?php endif; ?>
+                <li class="page-item disabled" aria-current="page">
+                    <span class="page-link">Página <?= $paginaAtual ?></span>
+                </li>
+                <?php if (!empty($temProximaPagina)): ?>
+                    <li class="page-item">
+                        <a class="page-link" href="/agendamentos/historico?pagina=<?= $paginaAtual + 1 ?>">Próxima</a>
+                    </li>
+                <?php endif; ?>
+            </ul>
+        </nav>
     <?php endif; ?>
 
 </div>

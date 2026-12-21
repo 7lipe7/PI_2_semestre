@@ -3,6 +3,7 @@
 $busca = trim((string) ($busca ?? ''));
 $totalClientes = count($clientes ?? []);
 $labelClientes = $totalClientes === 1 ? 'cliente' : 'clientes';
+$paginaAtual = (int) ($pagina ?? 1);
 $editando = !empty($formCliente) && !empty($formCliente['id']);
 $clienteForm = $formCliente ?? ['id' => null, 'nome' => '', 'celular' => '', 'observacoes' => '', 'endereco' => ''];
 ?>
@@ -28,7 +29,7 @@ $clienteForm = $formCliente ?? ['id' => null, 'nome' => '', 'celular' => '', 'ob
                 <i data-lucide="users"></i>
             </span>
             <span><?= $totalClientes ?></span>
-            <span><?= $labelClientes ?></span>
+            <span><?= $labelClientes ?> nesta página</span>
         </div>
     </div>
 
@@ -137,6 +138,29 @@ $clienteForm = $formCliente ?? ['id' => null, 'nome' => '', 'celular' => '', 'ob
         <div class="clientes-empty clientes-empty--filter hidden" id="clientesEmptyFilter">
             <p>Nenhum cliente encontrado para essa busca.</p>
         </div>
+    <?php endif; ?>
+    <?php if (!empty($temPaginaAnterior) || !empty($temProximaPagina)): ?>
+        <nav class="mt-4" aria-label="Paginação de clientes">
+            <ul class="pagination justify-content-center">
+                <?php if (!empty($temPaginaAnterior)): ?>
+                    <?php $paramsPagina = ['pagina' => $paginaAtual - 1]; ?>
+                    <?php if ($busca !== ''): $paramsPagina['busca'] = $busca; endif; ?>
+                    <li class="page-item">
+                        <a class="page-link" href="/clientes?<?= \Core\e(http_build_query($paramsPagina)) ?>">Anterior</a>
+                    </li>
+                <?php endif; ?>
+                <li class="page-item disabled" aria-current="page">
+                    <span class="page-link">Página <?= $paginaAtual ?></span>
+                </li>
+                <?php if (!empty($temProximaPagina)): ?>
+                    <?php $paramsPagina = ['pagina' => $paginaAtual + 1]; ?>
+                    <?php if ($busca !== ''): $paramsPagina['busca'] = $busca; endif; ?>
+                    <li class="page-item">
+                        <a class="page-link" href="/clientes?<?= \Core\e(http_build_query($paramsPagina)) ?>">Próxima</a>
+                    </li>
+                <?php endif; ?>
+            </ul>
+        </nav>
     <?php endif; ?>
 </div>
 

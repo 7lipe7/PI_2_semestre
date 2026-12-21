@@ -12,6 +12,8 @@ require_once __DIR__ . '/../config/database.php';
 
 class Proprietario
 {
+    public const ITENS_POR_PAGINA = 20;
+
     public static function all(): array
     {
         return getConnection()
@@ -19,7 +21,11 @@ class Proprietario
             ->fetchAll();
     }
 
-    public static function allWithVisitas(?string $busca = null): array
+    public static function allWithVisitas(
+        ?string $busca = null,
+        int $offset = 0,
+        int $limite = self::ITENS_POR_PAGINA
+    ): array
     {
         $busca = trim((string) $busca);
 
@@ -29,11 +35,9 @@ class Proprietario
                        COALESCE(SUM(
                            COALESCE(s.preco, 0)
                        ), 0) AS total_gasto
-                FROM proprietarios p
-                LEFT JOIN cachorros c ON c.proprietario_id = p.id
-                LEFT JOIN agendamentos a ON a.cachorro_id = c.id
-                    AND a.status = \'concluido\'
-                LEFT JOIN servicos s ON s.id = a.servico_id';
+                FROM (
+                    SELECT p.id, p.nome, p.celular, p.observacoes, p.endereco
+                    FROM proprietarios p';
 
         $params = [];
 
@@ -42,6 +46,15 @@ class Proprietario
             $params[':busca'] = '%' . $busca . '%';
         }
 
+        $offset = max(0, $offset);
+        $limite = max(1, min($limite, self::ITENS_POR_PAGINA + 1));
+        $sql .= ' ORDER BY p.nome, p.id LIMIT ' . $limite . ' OFFSET ' . $offset . '
+                ) p
+                LEFT JOIN cachorros c ON c.proprietario_id = p.id
+                LEFT JOIN agendamentos a ON a.cachorro_id = c.id
+                    AND a.status = \'concluido\'
+                LEFT JOIN servicos s ON s.id = a.servico_id';
+
         $sql .= '
             GROUP BY
                 p.id,
@@ -49,7 +62,7 @@ class Proprietario
                 p.celular,
                 p.observacoes,
                 p.endereco
-            ORDER BY p.nome';
+            ORDER BY p.nome, p.id';
 
         $stmt = getConnection()->prepare($sql);
         $stmt->execute($params);

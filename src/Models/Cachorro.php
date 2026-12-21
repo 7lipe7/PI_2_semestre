@@ -6,7 +6,13 @@ require_once __DIR__ . '/../config/database.php';
 
 class Cachorro
 {
-    public static function all(?string $busca = null): array
+    public const ITENS_POR_PAGINA = 20;
+
+    public static function all(
+        ?string $busca = null,
+        int $offset = 0,
+        int $limite = self::ITENS_POR_PAGINA
+    ): array
     {
         $sql = 'SELECT
                     c.id,
@@ -32,7 +38,10 @@ class Cachorro
             $params[':busca_tutor'] = '%' . $busca . '%';
         }
 
-        $sql .= ' ORDER BY c.nome';
+        $sql .= ' ORDER BY c.nome, c.id';
+        $offset = max(0, $offset);
+        $limite = max(1, min($limite, self::ITENS_POR_PAGINA + 1));
+        $sql .= ' LIMIT ' . $limite . ' OFFSET ' . $offset;
 
         $stmt = getConnection()->prepare($sql);
         $stmt->execute($params);

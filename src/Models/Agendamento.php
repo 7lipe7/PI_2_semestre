@@ -7,6 +7,7 @@ require_once __DIR__ . '/../config/database.php';
 class Agendamento
 {
     public const ITENS_POR_PAGINA = 20;
+    public const HISTORICO_POR_PAGINA = 20;
 
     /** Lista canônica dos status aceitos (usada também pelo controller). */
     public const STATUS = ['agendado', 'andamento', 'concluido', 'cancelado'];
@@ -400,14 +401,16 @@ class Agendamento
     }
 
     // uso da view vw_historico_agendamentos, que traz os dados de cachorro, proprietário e serviço
-    public static function historico(int $usuarioId): array
+    public static function historico(int $usuarioId, int $offset = 0): array
     {
+        $offset = max(0, $offset);
         $stmt = getConnection()->prepare(
             'SELECT h.*
              FROM vw_historico_agendamentos h
              INNER JOIN agendamentos a ON a.id = h.agendamento_id
              WHERE a.usuario_id = :usuario_id
-             ORDER BY h.alterado_em DESC'
+             ORDER BY h.alterado_em DESC, h.historico_id DESC
+             LIMIT ' . (self::HISTORICO_POR_PAGINA + 1) . ' OFFSET ' . $offset
         );
         $stmt->execute([':usuario_id' => $usuarioId]);
 

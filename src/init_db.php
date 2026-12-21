@@ -10,6 +10,7 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/config/database.php';
 
 $c = getConnection();
+ensureEsquema($c);
 
 $c->exec("CREATE TABLE IF NOT EXISTS usuarios (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -106,11 +107,20 @@ $c->exec("CREATE TABLE IF NOT EXISTS agendamentos (
 
 $indicesAgendamentos = $c->query('SHOW INDEX FROM agendamentos')->fetchAll(PDO::FETCH_ASSOC);
 $nomesIndicesAgendamentos = array_column($indicesAgendamentos, 'Key_name');
-if (!in_array('idx_agendamentos_status_data_hora', $nomesIndicesAgendamentos, true)) {
+if (!in_array('idx_agendamentos_usuario_status_data_hora', $nomesIndicesAgendamentos, true)) {
     $c->exec(
-        'CREATE INDEX idx_agendamentos_status_data_hora
-         ON agendamentos (status, data, hora)'
+        'CREATE INDEX idx_agendamentos_usuario_status_data_hora
+         ON agendamentos (usuario_id, status, data, hora)'
     );
+}
+if (!in_array('idx_agendamentos_usuario_data_hora', $nomesIndicesAgendamentos, true)) {
+    $c->exec(
+        'CREATE INDEX idx_agendamentos_usuario_data_hora
+         ON agendamentos (usuario_id, data, hora)'
+    );
+}
+if (in_array('idx_agendamentos_status_data_hora', $nomesIndicesAgendamentos, true)) {
+    $c->exec('DROP INDEX idx_agendamentos_status_data_hora ON agendamentos');
 }
 if (in_array('idx_agendamentos_status_data', $nomesIndicesAgendamentos, true)) {
     $c->exec('DROP INDEX idx_agendamentos_status_data ON agendamentos');
@@ -126,6 +136,14 @@ $c->exec("CREATE TABLE IF NOT EXISTS historico_agendamentos (
         FOREIGN KEY (agendamento_id) REFERENCES agendamentos (id)
         ON DELETE CASCADE ON UPDATE CASCADE
 ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+$indicesHistorico = $c->query('SHOW INDEX FROM historico_agendamentos')->fetchAll(PDO::FETCH_ASSOC);
+$nomesIndicesHistorico = array_column($indicesHistorico, 'Key_name');
+if (!in_array('idx_historico_agendamento_alterado', $nomesIndicesHistorico, true)) {
+    $c->exec(
+        'CREATE INDEX idx_historico_agendamento_alterado
+         ON historico_agendamentos (agendamento_id, alterado_em)'
+    );
+}
 
 $c->exec("CREATE OR REPLACE VIEW vw_historico_agendamentos AS
 SELECT

@@ -12,6 +12,7 @@ Arquivos numerados para atualizar bancos que **já existem**. O `init.sql` (past
 | `006_remover_trigger_historico.sql` | Remove o trigger legado; o PHP grava o histórico na mesma transação |
 | `007_indice_status_data_hora.sql` | Adiciona o índice composto usado pelo filtro e cursor da listagem |
 | `008_agendamentos_usuario.sql` | Vincula cada agendamento à conta que o criou e limita seu acesso |
+| `009_indices_agenda_por_usuario.sql` | Alinha os índices às consultas paginadas da agenda e do histórico |
 
 ## Regra
 
@@ -40,7 +41,13 @@ que já tenha `agendamentos.usuario_id`.
 Não rode esse arquivo no TiDB: o TiDB não oferece suporte a triggers.
 `007_indice_status_data_hora.sql` pode ser aplicado ao TiDB depois das migrations
 anteriores aplicáveis. No TiDB, pule a migration `006`, que é exclusiva do MySQL.
-Como alternativa, executar `src/init_db.php` cria esse índice quando falta e remove
-o índice antigo de status/data quando presente; use apenas uma das duas opções.
+`009_indices_agenda_por_usuario.sql` substitui o índice de status/data/hora por
+índices que começam pelo usuário e adiciona o índice composto do histórico.
+Como alternativa, executar `src/init_db.php` cria os índices ausentes e remove os
+índices obsoletos; use apenas uma das duas opções.
+
+O schema não é mais verificado em cada requisição web. Em instalações existentes,
+aplique as migrations pendentes na ordem antes de publicar a nova versão. `src/init_db.php`
+continua disponível para execução manual e aplica as verificações de compatibilidade.
 
 Nunca use `docker compose down -v` para "consertar" o banco: o `-v` apaga o volume `db_data` com todos os dados. Em caso de dúvida, rode os arquivos na ordem numérica.

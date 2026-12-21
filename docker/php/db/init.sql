@@ -100,7 +100,8 @@ CREATE TABLE login_tentativas (
 CREATE INDEX idx_proprietarios_nome ON proprietarios (nome);
 CREATE INDEX idx_cachorros_nome ON cachorros (nome);
 CREATE INDEX idx_cachorros_proprietario_id ON cachorros (proprietario_id);
-CREATE INDEX idx_agendamentos_status_data_hora ON agendamentos (status, data, hora);
+CREATE INDEX idx_agendamentos_usuario_status_data_hora ON agendamentos (usuario_id, status, data, hora);
+CREATE INDEX idx_agendamentos_usuario_data_hora ON agendamentos (usuario_id, data, hora);
 CREATE INDEX idx_agendamentos_cachorro_id_status ON agendamentos (cachorro_id, status);
 CREATE INDEX idx_agendamentos_servico_id ON agendamentos (servico_id);
 
@@ -114,6 +115,8 @@ CREATE TABLE historico_agendamentos (
         FOREIGN KEY (agendamento_id) REFERENCES agendamentos (id)
         ON DELETE CASCADE ON UPDATE CASCADE
 )ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE INDEX idx_historico_agendamento_alterado
+    ON historico_agendamentos (agendamento_id, alterado_em);
 
 -- O PHP grava as transições na mesma transação para compatibilidade com TiDB,
 -- que não oferece suporte a triggers.
