@@ -152,7 +152,7 @@ $statusClasses = [
                                     <!-- Seta -->
                                     <i
                                         data-lucide="arrow-right"
-                                        style="width: 18px; height: 18px;"
+                                        class="historico-arrow-icon"
                                     ></i>
 
 

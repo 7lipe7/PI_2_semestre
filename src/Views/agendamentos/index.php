@@ -16,7 +16,7 @@ $itensNestaPagina = count($agendamentos);
 $categorias = ['todos' => ['rotulo' => 'Todos', 'icone' => 'layout-grid']] + \Agendamento::CATEGORIAS;
 ?>
 <div class="clientes-page agendamentos-page">
-    <div class="clientes-toolbar d-flex align-items-center justify-content-start gap-3 flex-wrap" style="margin-left: 0; padding-left: 0;">
+    <div class="clientes-toolbar clientes-toolbar--flush d-flex align-items-center justify-content-start gap-3 flex-wrap">
         <div class="clientes-search-wrap flex-grow-1">
             <div class="clientes-search-form d-flex align-items-center" aria-label="Resumo de agendamentos">
                 <span class="clientes-search-icon" aria-hidden="true">

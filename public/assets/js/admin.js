@@ -26,21 +26,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const logoutBackdrop = document.getElementById('logoutModalBackdrop');
     const logoutCancel = document.getElementById('logoutModalCancel');
     const logoutClose = document.getElementById('logoutModalClose');
-    const previousBodyOverflow = body.style.overflow;
-
     const closeLogoutModal = () => {
         if (!logoutBackdrop) return;
         logoutOpen?.focus();
         logoutBackdrop.classList.add('hidden');
         logoutBackdrop.setAttribute('aria-hidden', 'true');
-        body.style.overflow = previousBodyOverflow;
+        body.classList.remove('body-scroll-locked');
     };
 
     if (logoutOpen && logoutBackdrop && logoutCancel) {
         logoutOpen.addEventListener('click', () => {
             logoutBackdrop.classList.remove('hidden');
             logoutBackdrop.setAttribute('aria-hidden', 'false');
-            body.style.overflow = 'hidden';
+            body.classList.add('body-scroll-locked');
             logoutCancel.focus();
         });
 
@@ -70,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!deleteConfirmBackdrop) return;
         deleteConfirmBackdrop.classList.add('hidden');
         deleteConfirmBackdrop.setAttribute('aria-hidden', 'true');
-        body.style.overflow = previousBodyOverflow;
+        body.classList.remove('body-scroll-locked');
         deleteSubmitter?.focus();
         pendingDeleteForm = null;
         deleteSubmitter = null;
@@ -103,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
             deleteConfirmMessage.textContent = form.dataset.confirmMessage || 'Esta ação não poderá ser desfeita.';
             deleteConfirmBackdrop.classList.remove('hidden');
             deleteConfirmBackdrop.setAttribute('aria-hidden', 'false');
-            body.style.overflow = 'hidden';
+            body.classList.add('body-scroll-locked');
             deleteConfirmCancel.focus();
         });
 

@@ -11,6 +11,10 @@
     box-sizing: border-box;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 /* Estrutura geral da pagina */
 body.admin-body {
     display: flex;
@@ -21,6 +25,10 @@ body.admin-body {
     background: var(--page-bg);
     color: var(--text);
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+body.admin-body.body-scroll-locked {
+    overflow: hidden;
 }
 
 /* Cabecalho da pagina */
@@ -2514,6 +2522,11 @@ main button {
     gap: 10px;
 }
 
+.clientes-toolbar--flush {
+    margin-left: 0;
+    padding-left: 0;
+}
+
 .clientes-search-wrap {
     max-width: 760px;
     flex: 1 1 auto;
@@ -2559,6 +2572,16 @@ main button {
     justify-content: center;
     color: #7f6b73;
     pointer-events: none;
+}
+
+.agendamento-form__actions .botao--full {
+    width: 100%;
+    border-radius: 8px;
+}
+
+.historico-arrow-icon {
+    width: 18px;
+    height: 18px;
 }
 
 .clientes-search-icon svg {

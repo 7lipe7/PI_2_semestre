@@ -17,6 +17,11 @@ class Router
     $this->add('GET', $path, $handler);
   }
 
+  public function head(string $path, Closure|string $handler): void
+  {
+    $this->add('HEAD', $path, $handler);
+  }
+
   public function post(string $path, Closure|string $handler): void
   {
     $this->add('POST', $path, $handler);

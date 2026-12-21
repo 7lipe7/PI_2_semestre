@@ -28,15 +28,13 @@ header('Cross-Origin-Embedder-Policy: require-corp');
 header('Cache-Control: no-store, no-cache, must-revalidate, private');
 header('Pragma: no-cache');
 
-// script-src usa nonce por requisição (sem 'unsafe-inline').
-// style-src mantém 'unsafe-inline' apenas porque algumas views ainda usam
-// atributos style="...". Para endurecer ainda mais, mova esses estilos para
-// arquivos CSS externos e remova 'unsafe-inline'.
+// Scripts inline usam nonce; estilos inline são desabilitados.
 $cspNonce = \Core\Csp::nonce();
 header('Content-Security-Policy: '
     . "default-src 'self'; "
     . "script-src 'self' 'nonce-{$cspNonce}' https://cdn.jsdelivr.net https://unpkg.com; "
     . "style-src 'self' https://cdn.jsdelivr.net https://unpkg.com; "
+    . "style-src-attr 'none'; "
     . "img-src 'self' data: https:; "
     . "font-src 'self' https://cdn.jsdelivr.net https://unpkg.com; "
     // connect-src inclui os CDNs porque o DevTools busca os source maps (.map)
@@ -127,6 +125,7 @@ $router->post('/servicos/{id}/excluir', 'ServicoController@destroy');
 
 // ---- Login (rotas livres) ----
 $router->get('/login',  'AuthController@form');
+$router->head('/login', static function (): void {});
 $router->post('/login', 'AuthController@login');
 $router->post('/logout', 'AuthController@logout');
 
