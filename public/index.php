@@ -184,8 +184,4 @@ if (\in_array($metodo, ['POST', 'PUT', 'DELETE'], true)) {
     @file_put_contents($arquivoLimite, json_encode($registros));
 }
 
-// Autorização, atividade e CSRF já foram persistidos; não mantenha o lock da
-// sessão durante consultas ao banco e a renderização da resposta.
-\Core\Session::close();
-
 $router->dispatch($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']);

@@ -50,36 +50,9 @@ final class Session
         return strtolower(trim((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))) === 'https';
     }
 
-    public static function close(): void
-    {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-    }
-
-    private static function ensureActive(): bool
-    {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            return false;
-        }
-
-        self::start();
-
-        return true;
-    }
-
-    private static function closeIfOpened(bool $opened): void
-    {
-        if ($opened) {
-            self::close();
-        }
-    }
-
     public static function put(string $chave, mixed $valor): void
     {
-        $opened = self::ensureActive();
         $_SESSION[$chave] = $valor;
-        self::closeIfOpened($opened);
     }
 
     public static function get(string $chave, mixed $padrao = null): mixed
@@ -89,23 +62,24 @@ final class Session
 
     public static function forget(string $chave): void
     {
-        $opened = self::ensureActive();
         unset($_SESSION[$chave]);
-        self::closeIfOpened($opened);
     }
 
     /** Regenera o id preservando os dados — impede session fixation. */
     public static function regenerar(): void
     {
-        $opened = self::ensureActive();
         session_regenerate_id(true);
-        self::closeIfOpened($opened);
     }
 
     public static function destruir(): void
     {
-        self::ensureActive();
         $_SESSION = [];
+
+        // Sem sessão ativa o PHP emite um warning — e warning vira saída,
+        // o que por sua vez impede os headers de saírem depois.
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return;
+        }
 
         if (ini_get('session.use_cookies')) {
             $p = session_get_cookie_params();
@@ -131,13 +105,11 @@ final class Session
      */
     public static function expirar(): void
     {
-        $opened = self::ensureActive();
         $_SESSION = [];
 
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
         }
-        self::closeIfOpened($opened);
     }
 
     /** False quando passou do tempo de inatividade. */
@@ -166,10 +138,8 @@ final class Session
 
     public static function getFlash(): ?string
     {
-        $opened = self::ensureActive();
         $mensagem = $_SESSION[self::CHAVE_FLASH] ?? null;
         unset($_SESSION[self::CHAVE_FLASH]);
-        self::closeIfOpened($opened);
 
         return is_string($mensagem) ? $mensagem : null;
     }
@@ -189,10 +159,8 @@ final class Session
     /** Lê e apaga: o campo só é repovoado uma vez. */
     public static function pegarLoginTentativa(): string
     {
-        $opened = self::ensureActive();
         $login = $_SESSION[self::CHAVE_LOGIN_TENTATIVA] ?? '';
         unset($_SESSION[self::CHAVE_LOGIN_TENTATIVA]);
-        self::closeIfOpened($opened);
 
         return is_string($login) ? $login : '';
     }
